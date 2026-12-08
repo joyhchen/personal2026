@@ -193,11 +193,11 @@ export async function initGame() {
   const btnElixir = document.getElementById('btn-elixir') as HTMLButtonElement | null;
   const btnBag = document.getElementById('btn-bag') as HTMLButtonElement | null;
 
-  const slotHpImg = document.getElementById('slot-hp-img') as HTMLImageElement | null;
+  const slotHpImg = document.getElementById('slot-hp-img') as HTMLElement | null;
   const slotHpCount = document.getElementById('slot-hp-count') as HTMLElement | null;
-  const slotMpImg = document.getElementById('slot-mp-img') as HTMLImageElement | null;
+  const slotMpImg = document.getElementById('slot-mp-img') as HTMLElement | null;
   const slotMpCount = document.getElementById('slot-mp-count') as HTMLElement | null;
-  const slotElixirImg = document.getElementById('slot-elixir-img') as HTMLImageElement | null;
+  const slotElixirImg = document.getElementById('slot-elixir-img') as HTMLElement | null;
   const slotElixirCount = document.getElementById('slot-elixir-count') as HTMLElement | null;
   const hudBagCount = document.getElementById('hud-bag-count') as HTMLElement | null;
 
@@ -1000,7 +1000,7 @@ export async function initGame() {
             ? POTION_BY_ID.elixir
             : POTION_BY_ID.red;
     const hpSlotTotal = redCount > 0 ? redCount : totalElixirs;
-    if (slotHpImg) slotHpImg.src = hpDef.sprite;
+    if (slotHpImg) slotHpImg.style.backgroundImage = `url('${hpDef.sprite}')`;
     if (slotHpCount) slotHpCount.textContent = `${hpSlotTotal}`;
     if (btnHp) {
       btnHp.classList.toggle('empty', hpSlotTotal === 0);
@@ -1020,7 +1020,7 @@ export async function initGame() {
             ? POTION_BY_ID.elixir
             : POTION_BY_ID.blue;
     const mpSlotTotal = blueCount > 0 ? blueCount : totalElixirs;
-    if (slotMpImg) slotMpImg.src = mpDef.sprite;
+    if (slotMpImg) slotMpImg.style.backgroundImage = `url('${mpDef.sprite}')`;
     if (slotMpCount) slotMpCount.textContent = `${mpSlotTotal}`;
     if (btnMp) {
       btnMp.classList.toggle('empty', mpSlotTotal === 0);
@@ -1032,7 +1032,7 @@ export async function initGame() {
 
     // [3] Elixir slot: shows Ginger Ale / Power Elixir
     const elxDef = gingerCount > 0 ? POTION_BY_ID.ginger : POTION_BY_ID.elixir;
-    if (slotElixirImg) slotElixirImg.src = elxDef.sprite;
+    if (slotElixirImg) slotElixirImg.style.backgroundImage = `url('${elxDef.sprite}')`;
     if (slotElixirCount) slotElixirCount.textContent = `${totalElixirs}`;
     if (btnElixir) {
       btnElixir.classList.toggle('empty', totalElixirs === 0);

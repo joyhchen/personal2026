@@ -13,6 +13,18 @@ import '../styles/game.css';
       name="description"
       content="Joy Chen's interactive Free Market personal site. Say hi, check out GitHub, LinkedIn, and X, or hop through the portal into the Dungeon."
     />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Joy Chen" />
+    <meta
+      property="og:description"
+      content="Joy Chen's interactive Free Market personal site. Say hi, check out GitHub, LinkedIn, and X, or hop through the portal into the Dungeon."
+    />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Joy Chen" />
+    <meta
+      name="twitter:description"
+      content="Joy Chen's interactive Free Market personal site. Say hi, check out GitHub, LinkedIn, and X, or hop through the portal into the Dungeon."
+    />
     <link rel="icon" type="image/png" href="favicon.png" />
     <link rel="apple-touch-icon" href="favicon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -100,12 +112,11 @@ import '../styles/game.css';
 
       <!-- Joy Chen's Pixel-Art Ribbon Chat Ring Bubble -->
       <aside id="joy-bubble" class="joy-bubble" aria-label="Joy Chen Free Market message bubble">
-        <img
+        <div
           class="bubble-frame"
-          src="assets/img/chat-bubble.png"
-          alt=""
           aria-hidden="true"
-        />
+          style="background-image: url('assets/img/chat-bubble.png')"
+        ></div>
 
         <div class="bubble-content">
           <pre class="ascii-banner"><span class="ascii-at">@@@@@</span>  *.:+*:.*  <span class="ascii-at">@@@@@</span>
@@ -217,8 +228,12 @@ import '../styles/game.css';
           </header>
 
           <div class="shop-npc-strip">
-            <div class="shop-npc-portrait">
-              <img src="assets/img/vendor-3.png" alt="Potion Merchant" />
+            <div class="shop-npc-portrait" role="img" aria-label="Potion Merchant">
+              <span
+                class="shop-npc-sprite"
+                aria-hidden="true"
+                style="background-image: url('assets/img/vendor-3.png')"
+              ></span>
             </div>
             <div class="shop-npc-dialogue">
               <div class="shop-npc-name">Potion Guy</div>
@@ -309,7 +324,7 @@ import '../styles/game.css';
         <div class="hud-skills" role="toolbar" aria-label="Skills and potions">
           <button id="btn-slash" class="skill-btn skill-slash" type="button" title="Starlight Slash (Z)">
             <span class="skill-icon-box">
-              <img class="skill-icon" src="assets/img/icon-slash.png" alt="" aria-hidden="true" />
+              <span class="skill-icon" aria-hidden="true" style="background-image: url('assets/img/icon-slash.png')"></span>
               <span class="skill-key">Z</span>
               <span class="skill-cd-overlay" aria-hidden="true"></span>
             </span>
@@ -317,7 +332,7 @@ import '../styles/game.css';
           </button>
           <button id="btn-beam" class="skill-btn skill-beam" type="button" title="Pink Star Beam (X · 25 MP)">
             <span class="skill-icon-box">
-              <img class="skill-icon" src="assets/img/icon-beam.png" alt="" aria-hidden="true" />
+              <span class="skill-icon" aria-hidden="true" style="background-image: url('assets/img/icon-beam.png')"></span>
               <span class="skill-key">X</span>
               <span class="skill-cd-overlay" aria-hidden="true"></span>
             </span>
@@ -325,7 +340,7 @@ import '../styles/game.css';
           </button>
           <button id="btn-nova" class="skill-btn skill-nova" type="button" title="Cash Flex Nova (C · 60 MP)">
             <span class="skill-icon-box">
-              <img class="skill-icon" src="assets/img/icon-nova.png" alt="" aria-hidden="true" />
+              <span class="skill-icon" aria-hidden="true" style="background-image: url('assets/img/icon-nova.png')"></span>
               <span class="skill-key">C</span>
               <span class="skill-cd-overlay" aria-hidden="true"></span>
             </span>
@@ -333,7 +348,7 @@ import '../styles/game.css';
           </button>
           <button id="btn-hp" class="skill-btn skill-hp potion-slot" type="button" title="HP Potion (1 · +400 HP)">
             <span class="skill-icon-box">
-              <img id="slot-hp-img" class="skill-icon" src="assets/img/potion-red.png" alt="" aria-hidden="true" />
+              <span id="slot-hp-img" class="skill-icon" aria-hidden="true" style="background-image: url('assets/img/potion-red.png')"></span>
               <span class="skill-key">1</span>
               <span id="slot-hp-count" class="potion-count-badge">2</span>
             </span>
@@ -341,7 +356,7 @@ import '../styles/game.css';
           </button>
           <button id="btn-mp" class="skill-btn skill-mp potion-slot" type="button" title="MP Potion (2 · +250 MP)">
             <span class="skill-icon-box">
-              <img id="slot-mp-img" class="skill-icon" src="assets/img/potion-blue.png" alt="" aria-hidden="true" />
+              <span id="slot-mp-img" class="skill-icon" aria-hidden="true" style="background-image: url('assets/img/potion-blue.png')"></span>
               <span class="skill-key">2</span>
               <span id="slot-mp-count" class="potion-count-badge">2</span>
             </span>
@@ -349,7 +364,7 @@ import '../styles/game.css';
           </button>
           <button id="btn-elixir" class="skill-btn skill-elixir potion-slot empty" type="button" title="Ginger Ale / Power Elixir (3)">
             <span class="skill-icon-box">
-              <img id="slot-elixir-img" class="skill-icon" src="assets/img/potion-elixir.png" alt="" aria-hidden="true" />
+              <span id="slot-elixir-img" class="skill-icon" aria-hidden="true" style="background-image: url('assets/img/potion-elixir.png')"></span>
               <span class="skill-key">3</span>
               <span id="slot-elixir-count" class="potion-count-badge">0</span>
             </span>
@@ -357,7 +372,7 @@ import '../styles/game.css';
           </button>
           <button id="btn-bag" class="skill-btn bag-btn" type="button" title="Toggle Potion Bag (I)">
             <span class="skill-icon-box">
-              <img class="skill-icon" src="assets/img/icon-bag.png" alt="" aria-hidden="true" />
+              <span class="skill-icon" aria-hidden="true" style="background-image: url('assets/img/icon-bag.png')"></span>
               <span class="skill-key">I</span>
               <span id="hud-bag-count" class="potion-count-badge bag-count-badge">4/10</span>
             </span>
