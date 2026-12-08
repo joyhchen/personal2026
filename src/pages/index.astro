@@ -1,0 +1,378 @@
+---
+import '../styles/base.css';
+import '../styles/game.css';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Joy Chen</title>
+    <meta
+      name="description"
+      content="Joy Chen's interactive Free Market personal site. Say hi, check out GitHub, LinkedIn, and X, or hop through the portal into the Dungeon."
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23ff6eb4'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='18' fill='%23fff'%3E%E2%99%A5%3C/text%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@600;700;800&family=Pixelify+Sans:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <main class="stage">
+      <canvas
+        id="game-canvas"
+        aria-label="Joy Chen's interactive Free Market and Dungeon world"
+      ></canvas>
+
+      <!-- Top Bar -->
+      <header class="top-bar">
+        <div class="map-badge">
+          <span id="map-dot" class="map-badge-dot" aria-hidden="true"></span>
+          <div>
+            <div id="map-title" class="map-title">FREE MARKET — CH. 1</div>
+            <div id="map-sub" class="map-sub">
+              Move: ←→ / WASD · Jump: Space · Potion Shop: Click · Bag: I
+            </div>
+          </div>
+        </div>
+
+        <div class="top-right-group">
+          <button id="quick-portal-btn" class="top-btn" type="button">
+            Enter Dungeon →
+          </button>
+          <button id="mute-btn" class="top-btn is-muted" type="button" aria-label="Toggle music and sound effects">
+            SOUND: OFF
+          </button>
+          <button
+            id="slime-toggle-btn"
+            class="top-btn"
+            type="button"
+            aria-label="Toggle slime movement"
+            aria-pressed="true"
+          >
+            SLIMES: ON
+          </button>
+          <div id="debug-pill" class="debug-pill" aria-hidden="true">60 FPS · x:610</div>
+        </div>
+      </header>
+
+      <!-- Boss HP Bar (Dungeon only) -->
+      <section id="boss-hud" class="boss-hud" aria-live="polite">
+        <div class="boss-header">
+          <span id="boss-name" class="boss-name">CRIMSON HORNED MUSHMOM LV.200</span>
+          <span id="boss-hp-text" class="boss-hp-text">1200 / 1200</span>
+        </div>
+        <div class="boss-bar-track">
+          <div id="boss-bar-fill" class="boss-bar-fill"></div>
+        </div>
+      </section>
+
+      <!-- Hit Combo Counter (Dungeon only) -->
+      <aside
+        id="combo-hud"
+        class="combo-hud"
+        data-tier="1"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        <div id="combo-stage" class="combo-stage">
+          <div id="combo-rank" class="combo-rank" aria-hidden="true"></div>
+          <div class="combo-main-row">
+            <span class="combo-num-wrap">
+              <span id="combo-num-stroke" class="combo-num combo-num-stroke" aria-hidden="true">0</span>
+              <span id="combo-num" class="combo-num combo-num-fill">0</span>
+            </span>
+            <span class="combo-label-stack">
+              <span class="combo-label-hit" data-text="HIT">HIT</span>
+              <span class="combo-label-combo" data-text="COMBO!">COMBO!</span>
+            </span>
+          </div>
+          <div class="combo-timer-track" aria-hidden="true">
+            <div id="combo-timer-fill" class="combo-timer-fill"></div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Joy Chen's Pixel-Art Ribbon Chat Ring Bubble -->
+      <aside id="joy-bubble" class="joy-bubble" aria-label="Joy Chen Free Market message bubble">
+        <img
+          class="bubble-frame"
+          src="assets/img/chat-bubble.png"
+          alt=""
+          aria-hidden="true"
+        />
+
+        <div class="bubble-content">
+          <pre class="ascii-banner"><span class="ascii-at">@@@@@</span>  *.:+*:.*  <span class="ascii-at">@@@@@</span>
++--------------------+
+|      <span class="ascii-name">JOY CHEN</span>      |
++--------------------+
+<span class="ascii-at">@@@@@</span>  *.:+*:.*  <span class="ascii-at">@@@@@</span></pre>
+
+          <nav class="bubble-links" aria-label="Joy Chen social links">
+            <a
+              class="social-link"
+              href="https://github.com/joyhchen"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="GitHub profile (opens in a new tab)"
+            >
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path
+                  d="M12 2C6.48 2 2 6.58 2 12.26c0 4.53 2.87 8.37 6.84 9.73.5.1.68-.22.68-.49 0-.24-.01-.88-.01-1.72-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.63.07-.63 1 .07 1.53 1.05 1.53 1.05.9 1.57 2.35 1.12 2.92.85.09-.66.35-1.12.63-1.38-2.22-.26-4.56-1.14-4.56-5.08 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.3.1-2.71 0 0 .84-.27 2.75 1.05A9.3 9.3 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.32 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.64 1.03 2.76 0 3.95-2.34 4.82-4.57 5.07.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.59.69.49A10.26 10.26 0 0 0 22 12.26C22 6.58 17.52 2 12 2Z"
+                />
+              </svg>
+              <span class="link-name">GitHub</span>
+              <span class="slot-tip" aria-hidden="true">
+                <span class="tip-title rarity-epic">GitHub</span>
+                <span class="tip-desc">Joy's open-source adventures.</span>
+                <span class="tip-url">github.com/joyhchen</span>
+              </span>
+            </a>
+
+            <a
+              class="social-link"
+              href="https://www.linkedin.com/in/joyhchen"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="LinkedIn profile (opens in a new tab)"
+            >
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path
+                  d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77Z"
+                />
+              </svg>
+              <span class="link-name">LinkedIn</span>
+              <span class="slot-tip" aria-hidden="true">
+                <span class="tip-title rarity-rare">LinkedIn</span>
+                <span class="tip-desc">Joy's professional quest log.</span>
+                <span class="tip-url">linkedin.com/in/joyhchen</span>
+              </span>
+            </a>
+
+            <a
+              class="social-link"
+              href="https://x.com/jhzc_"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="X profile (opens in a new tab)"
+            >
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path
+                  d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"
+                />
+              </svg>
+              <span class="link-name">X</span>
+              <span class="slot-tip" aria-hidden="true">
+                <span class="tip-title rarity-unique">X (Twitter)</span>
+                <span class="tip-desc">Joy's daily musings and memes.</span>
+                <span class="tip-url">@jhzc_</span>
+              </span>
+            </a>
+          </nav>
+        </div>
+      </aside>
+
+      <!-- Victory / Respawn Banner -->
+      <section id="dungeon-banner" class="dungeon-banner" aria-live="assertive">
+        <h2 id="banner-title">BOSS DEFEATED!</h2>
+        <p id="banner-body">Grab your Jesos or summon the next boss!</p>
+        <div class="banner-actions">
+          <button id="banner-primary-btn" class="action-btn" type="button">
+            Summon Next Boss [R]
+          </button>
+          <button id="banner-return-btn" class="action-btn secondary" type="button">
+            Back to Free Market
+          </button>
+        </div>
+      </section>
+
+      <!-- Potion Shop Modal (Merchant #3 in Free Market) -->
+      <div id="potion-shop-backdrop" class="shop-backdrop" aria-hidden="true">
+        <section
+          id="potion-shop-modal"
+          class="rpg-window shop-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="shop-title"
+        >
+          <header class="window-header">
+            <div class="window-title-group">
+              <span class="window-dot" aria-hidden="true"></span>
+              <h2 id="shop-title" class="window-title">POTION SHOP — BOSS PREP</h2>
+            </div>
+            <button
+              id="shop-close-btn"
+              class="window-close-btn"
+              type="button"
+              aria-label="Close Potion Shop"
+            >
+              ✕
+            </button>
+          </header>
+
+          <div class="shop-npc-strip">
+            <div class="shop-npc-portrait">
+              <img src="assets/img/vendor-3.png" alt="Potion Merchant" />
+            </div>
+            <div class="shop-npc-dialogue">
+              <div class="shop-npc-name">Potion Guy</div>
+              <p id="shop-npc-line" class="shop-npc-text">
+                Stock up before facing Mushmom! Defeat dungeon bosses to earn Jesos.
+              </p>
+              <div class="shop-status-pills">
+                <span id="shop-jesos-pill" class="status-pill gold">0 Jesos</span>
+                <span id="shop-bag-pill" class="status-pill cyan">Bag: 4 / 10</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="shop-items-list" class="shop-items-list" role="list"></div>
+
+          <footer class="shop-footer">
+            <span>Max 10 potions in your bag · Defeat dungeon bosses to earn Jesos</span>
+          </footer>
+        </section>
+      </div>
+
+      <!-- Potion Bag Drawer (Max 10 Potions) -->
+      <aside
+        id="inventory-panel"
+        class="rpg-window inventory-panel"
+        aria-label="Potion Bag"
+        aria-hidden="true"
+      >
+        <header class="window-header">
+          <div class="window-title-group">
+            <span class="window-dot cyan" aria-hidden="true"></span>
+            <h2 class="window-title">POTION BAG</h2>
+            <span id="inv-cap-badge" class="inv-cap-badge">4 / 10</span>
+          </div>
+          <button
+            id="inv-close-btn"
+            class="window-close-btn"
+            type="button"
+            aria-label="Close Potion Bag"
+          >
+            ✕
+          </button>
+        </header>
+
+        <div id="inv-grid" class="inv-grid" role="list" aria-label="10 potion bag slots"></div>
+
+        <div id="inv-hint" class="inv-hint">Click a potion to drink · Keys [1] HP · [2] MP · [3] Elixir</div>
+
+        <div id="inv-summary" class="inv-summary"></div>
+      </aside>
+
+      <!-- Flavor Toast -->
+      <div id="game-toast" class="game-toast" role="status" aria-live="polite"></div>
+
+      <!-- Mobile Touch Controls -->
+      <div class="mobile-controls" aria-label="Touch movement controls">
+        <div class="mobile-pad">
+          <button id="pad-left" class="pad-btn" type="button" aria-label="Move Left">←</button>
+          <button id="pad-right" class="pad-btn" type="button" aria-label="Move Right">→</button>
+        </div>
+        <div class="mobile-pad">
+          <button id="pad-jump" class="pad-btn" type="button" aria-label="Jump or Portal">↑</button>
+          <button id="pad-atk" class="pad-btn" type="button" aria-label="Attack">⚔</button>
+        </div>
+      </div>
+
+      <!-- Bottom HUD -->
+      <footer class="hud-bar">
+        <div class="hud-char">
+          <div id="hud-lv" class="hud-level">LV.200</div>
+          <div class="hud-bars">
+            <div class="stat-bar">
+              <div class="stat-label"><span>HP</span><span id="hp-val">1000/1000</span></div>
+              <div class="stat-track"><div id="hp-fill" class="stat-fill hp"></div></div>
+            </div>
+            <div class="stat-bar">
+              <div class="stat-label"><span>MP</span><span id="mp-val">500/500</span></div>
+              <div class="stat-track"><div id="mp-fill" class="stat-fill mp"></div></div>
+            </div>
+            <div class="stat-bar">
+              <div class="stat-label"><span>EXP</span><span id="exp-val">0%</span></div>
+              <div class="stat-track"><div id="exp-fill" class="stat-fill exp"></div></div>
+            </div>
+          </div>
+          <div id="hud-jesos" class="hud-jesos">0 Jesos</div>
+        </div>
+
+        <div class="hud-skills" role="toolbar" aria-label="Skills and potions">
+          <button id="btn-slash" class="skill-btn skill-slash" type="button" title="Starlight Slash (Z)">
+            <span class="skill-icon-box">
+              <img class="skill-icon" src="assets/img/icon-slash.png" alt="" aria-hidden="true" />
+              <span class="skill-key">Z</span>
+              <span class="skill-cd-overlay" aria-hidden="true"></span>
+            </span>
+            <span class="skill-label-text">Slash</span>
+          </button>
+          <button id="btn-beam" class="skill-btn skill-beam" type="button" title="Pink Star Beam (X · 25 MP)">
+            <span class="skill-icon-box">
+              <img class="skill-icon" src="assets/img/icon-beam.png" alt="" aria-hidden="true" />
+              <span class="skill-key">X</span>
+              <span class="skill-cd-overlay" aria-hidden="true"></span>
+            </span>
+            <span class="skill-label-text">Beam</span>
+          </button>
+          <button id="btn-nova" class="skill-btn skill-nova" type="button" title="Cash Flex Nova (C · 60 MP)">
+            <span class="skill-icon-box">
+              <img class="skill-icon" src="assets/img/icon-nova.png" alt="" aria-hidden="true" />
+              <span class="skill-key">C</span>
+              <span class="skill-cd-overlay" aria-hidden="true"></span>
+            </span>
+            <span class="skill-label-text">Nova</span>
+          </button>
+          <button id="btn-hp" class="skill-btn skill-hp potion-slot" type="button" title="HP Potion (1 · +400 HP)">
+            <span class="skill-icon-box">
+              <img id="slot-hp-img" class="skill-icon" src="assets/img/potion-red.png" alt="" aria-hidden="true" />
+              <span class="skill-key">1</span>
+              <span id="slot-hp-count" class="potion-count-badge">2</span>
+            </span>
+            <span class="skill-label-text">HP</span>
+          </button>
+          <button id="btn-mp" class="skill-btn skill-mp potion-slot" type="button" title="MP Potion (2 · +250 MP)">
+            <span class="skill-icon-box">
+              <img id="slot-mp-img" class="skill-icon" src="assets/img/potion-blue.png" alt="" aria-hidden="true" />
+              <span class="skill-key">2</span>
+              <span id="slot-mp-count" class="potion-count-badge">2</span>
+            </span>
+            <span class="skill-label-text">MP</span>
+          </button>
+          <button id="btn-elixir" class="skill-btn skill-elixir potion-slot empty" type="button" title="Ginger Ale / Power Elixir (3)">
+            <span class="skill-icon-box">
+              <img id="slot-elixir-img" class="skill-icon" src="assets/img/potion-elixir.png" alt="" aria-hidden="true" />
+              <span class="skill-key">3</span>
+              <span id="slot-elixir-count" class="potion-count-badge">0</span>
+            </span>
+            <span class="skill-label-text">Elixir</span>
+          </button>
+          <button id="btn-bag" class="skill-btn bag-btn" type="button" title="Toggle Potion Bag (I)">
+            <span class="bag-key-pill">I</span>
+            <span id="hud-bag-count" class="bag-count-label">Bag 4/10</span>
+          </button>
+        </div>
+      </footer>
+    </main>
+
+    <script>
+      import { initGame } from '../scripts/game';
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => initGame());
+      } else {
+        initGame();
+      }
+    </script>
+  </body>
+</html>

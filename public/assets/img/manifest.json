@@ -1,0 +1,238 @@
+{
+  "boss.png": {
+    "file": "boss.png",
+    "width": 700,
+    "height": 640,
+    "bbox": {
+      "x": 8,
+      "y": 6,
+      "w": 685,
+      "h": 626
+    }
+  },
+  "dungeon-background.jpg": {
+    "file": "dungeon-background.jpg",
+    "width": 1280,
+    "height": 720
+  },
+  "fm-background.jpg": {
+    "file": "fm-background.jpg",
+    "width": 1280,
+    "height": 720
+  },
+  "merchant-stall.png": {
+    "file": "merchant-stall.png",
+    "width": 700,
+    "height": 640,
+    "bbox": {
+      "x": 9,
+      "y": 0,
+      "w": 683,
+      "h": 632
+    }
+  },
+  "platform-stone.png": {
+    "file": "platform-stone.png",
+    "width": 900,
+    "height": 300,
+    "bbox": {
+      "x": 0,
+      "y": 14,
+      "w": 900,
+      "h": 251
+    }
+  },
+  "platform-wood.png": {
+    "file": "platform-wood.png",
+    "width": 900,
+    "height": 300,
+    "bbox": {
+      "x": 0,
+      "y": 20,
+      "w": 900,
+      "h": 233
+    }
+  },
+  "portal.png": {
+    "file": "portal.png",
+    "width": 512,
+    "height": 512,
+    "frames": 64,
+    "cols": 8
+  },
+  "slime-blue.png": {
+    "file": "slime-blue.png",
+    "width": 400,
+    "height": 320,
+    "bbox": {
+      "x": 26,
+      "y": 12,
+      "w": 330,
+      "h": 280
+    }
+  },
+  "slime-green.png": {
+    "file": "slime-green.png",
+    "width": 350,
+    "height": 320,
+    "bbox": {
+      "x": 5,
+      "y": 4,
+      "w": 323,
+      "h": 297
+    }
+  },
+  "slime-orange.png": {
+    "file": "slime-orange.png",
+    "width": 350,
+    "height": 320,
+    "bbox": {
+      "x": 29,
+      "y": 5,
+      "w": 292,
+      "h": 297
+    }
+  },
+  "slime-pink.png": {
+    "file": "slime-pink.png",
+    "width": 400,
+    "height": 320,
+    "bbox": {
+      "x": 49,
+      "y": 6,
+      "w": 301,
+      "h": 304
+    }
+  },
+  "joy-idle.png": {
+    "file": "joy-idle.png",
+    "width": 466,
+    "height": 720,
+    "frames": 1,
+    "cols": 1
+  },
+  "joy-walk.png": {
+    "file": "joy-walk.png",
+    "width": 466,
+    "height": 720,
+    "frames": 1,
+    "cols": 1
+  },
+  "joy-jump.png": {
+    "file": "joy-jump.png",
+    "width": 466,
+    "height": 720,
+    "frames": 1,
+    "cols": 1
+  },
+  "vendor-1.png": {
+    "file": "vendor-1.png",
+    "width": 445,
+    "height": 720,
+    "frames": 1,
+    "cols": 1
+  },
+  "vendor-2.png": {
+    "file": "vendor-2.png",
+    "width": 466,
+    "height": 720,
+    "frames": 1,
+    "cols": 1
+  },
+  "vendor-3.png": {
+    "file": "vendor-3.png",
+    "width": 430,
+    "height": 720,
+    "frames": 1,
+    "cols": 1
+  },
+  "joy-attack.png": {
+    "file": "joy-attack.png",
+    "width": 1696,
+    "height": 618,
+    "frames": 4,
+    "cols": 4,
+    "heightScale": 1.0804
+  },
+  "vfx-wand-burst.png": {
+    "file": "vfx-wand-burst.png",
+    "width": 126,
+    "height": 440
+  },
+  "vfx-wand-beam-du.png": {
+    "file": "vfx-wand-beam-du.png",
+    "width": 322,
+    "height": 350
+  },
+  "vfx-wand-beam-h.png": {
+    "file": "vfx-wand-beam-h.png",
+    "width": 470,
+    "height": 94
+  },
+  "vfx-wand-beam-dd.png": {
+    "file": "vfx-wand-beam-dd.png",
+    "width": 296,
+    "height": 348
+  },
+  "vfx-wand-beam-v.png": {
+    "file": "vfx-wand-beam-v.png",
+    "width": 98,
+    "height": 554
+  },
+  "vfx-slash-arc.png": {
+    "file": "vfx-slash-arc.png",
+    "width": 262,
+    "height": 284
+  },
+  "vfx-starburst.png": {
+    "file": "vfx-starburst.png",
+    "width": 258,
+    "height": 248
+  },
+  "vfx-wand-mini.png": {
+    "file": "vfx-wand-mini.png",
+    "width": 74,
+    "height": 206
+  },
+  "chat-bubble.png": {
+    "file": "chat-bubble.png",
+    "width": 928,
+    "height": 608
+  },
+  "icon-slash.png": {
+    "file": "icon-slash.png",
+    "width": 64,
+    "height": 64
+  },
+  "icon-beam.png": {
+    "file": "icon-beam.png",
+    "width": 64,
+    "height": 64
+  },
+  "icon-nova.png": {
+    "file": "icon-nova.png",
+    "width": 64,
+    "height": 64
+  },
+  "icon-hp.png": {
+    "file": "icon-hp.png",
+    "width": 64,
+    "height": 64
+  },
+  "icon-mp.png": {
+    "file": "icon-mp.png",
+    "width": 64,
+    "height": 64
+  },
+  "tombstone.png": {
+    "file": "tombstone.png",
+    "width": 418,
+    "height": 512,
+    "bbox": {
+      "x": 1,
+      "y": 1,
+      "w": 416,
+      "h": 510
+    }
+  }
+}

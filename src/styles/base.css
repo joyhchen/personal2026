@@ -1,0 +1,109 @@
+/* base.css — Reset & Design Tokens */
+:root {
+  --font-display: 'Azeret Mono', monospace;
+  --font-pixel: 'Pixelify Sans', 'Azeret Mono', monospace;
+  --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Fluid Type Scale (12px floor) */
+  --text-xs: clamp(0.75rem, 0.72rem + 0.15vw, 0.8125rem);
+  --text-sm: clamp(0.875rem, 0.84rem + 0.18vw, 0.9375rem);
+  --text-base: clamp(1rem, 0.96rem + 0.2vw, 1.0625rem);
+  --text-lg: clamp(1.125rem, 1.05rem + 0.4vw, 1.375rem);
+  --text-xl: clamp(1.5rem, 1.25rem + 0.9vw, 2rem);
+
+  /* 4px Spacing System */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+
+  /* Free Market & Dungeon Palette */
+  --color-bg: #1a1523;
+  --color-surface: rgba(25, 20, 36, 0.88);
+  --color-surface-bubble: rgba(255, 252, 245, 0.97);
+  --color-border: rgba(255, 220, 160, 0.28);
+  --color-border-bubble: #3a2b44;
+  --color-text: #f9f6f0;
+  --color-text-dark: #251b2e;
+  --color-text-muted: #b9adc8;
+  --color-pink: #ff6eb4;
+  --color-pink-bright: #ff94ca;
+  --color-gold: #ffd15c;
+  --color-cyan: #5ce1ff;
+  --color-hp: #ff4769;
+  --color-mp: #3ea6ff;
+  --color-exp: #ffd447;
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
+  --radius-full: 9999px;
+
+  --transition-interactive: 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  height: 100dvh;
+  width: 100vw;
+  overflow: hidden;
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  color: var(--color-text);
+  background-color: var(--color-bg);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+a,
+button {
+  font: inherit;
+  color: inherit;
+  transition:
+    color var(--transition-interactive),
+    background-color var(--transition-interactive),
+    border-color var(--transition-interactive),
+    transform var(--transition-interactive),
+    box-shadow var(--transition-interactive);
+}
+
+button {
+  cursor: pointer;
+  background: none;
+  border: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-pink-bright);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
