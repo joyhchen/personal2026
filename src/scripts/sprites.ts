@@ -153,11 +153,16 @@ export interface GameAssets {
   boss: SpriteAsset;
   tombstone: SpriteAsset;
   stall: SpriteAsset;
+  potionStall: SpriteAsset;
   portal: SpriteAsset;
   platformWood: SpriteAsset;
   platformStone: SpriteAsset;
+  heartBubble: SpriteAsset;
+  levelUp: SpriteAsset;
   fmBg: HTMLImageElement;
   dungeonBg: HTMLImageElement;
+  floorFm: HTMLImageElement;
+  floorDungeon: HTMLImageElement;
 }
 
 interface ManifestEntry {
@@ -232,11 +237,16 @@ export async function loadGameAssets(): Promise<GameAssets> {
     boss,
     tombstone,
     stall,
+    potionStall,
     portal,
     wood,
     stone,
+    heartBubble,
+    levelUp,
     fmBg,
     dungeonBg,
+    floorFm,
+    floorDungeon,
   ] = await Promise.all([
     sprite('joy-idle.png'),
     sprite('joy-walk.png'),
@@ -260,11 +270,16 @@ export async function loadGameAssets(): Promise<GameAssets> {
     sprite('boss.png'),
     sprite('tombstone.png'),
     sprite('merchant-stall.png'),
+    sprite('potion-stall.png'),
     sprite('portal.png'),
     sprite('platform-wood.png'),
     sprite('platform-stone.png'),
+    sprite('heart-bubble.png'),
+    sprite('level-up.png'),
     loadImage('assets/img/fm-background.jpg'),
     loadImage('assets/img/dungeon-background.jpg'),
+    loadImage('assets/img/floor-fm.png'),
+    loadImage('assets/img/floor-dungeon.png'),
   ]);
 
   return {
@@ -284,11 +299,16 @@ export async function loadGameAssets(): Promise<GameAssets> {
     boss,
     tombstone,
     stall,
+    potionStall,
     portal,
     platformWood: wood,
     platformStone: stone,
+    heartBubble,
+    levelUp,
     fmBg,
     dungeonBg,
+    floorFm,
+    floorDungeon,
   };
 }
 
@@ -306,7 +326,7 @@ export function getMerchantRect(stand: MerchantStand): {
   w: number;
   h: number;
 } {
-  const a = assets?.stall;
+  const a = stand.isShop ? (assets?.potionStall ?? assets?.stall) : assets?.stall;
   if (!a) return { x: stand.x - 16, y: stand.y - 46, w: stand.w + 32, h: stand.h + 46 };
   const drawW = (STAND_H * a.sw) / a.sh;
   return {
@@ -496,12 +516,34 @@ export function drawAmbientAtmosphere(
 // Backgrounds
 // ---------------------------------------------------------------------------
 
+function drawTiledFloor(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  worldW: number,
+  worldH: number,
+  groundY: number
+) {
+  const floorH = Math.max(150, worldH - groundY + 12);
+  const tileW = (floorH * img.width) / img.height;
+  // Slightly overlap adjacent tiles by 1px to avoid subpixel hairline seams on fractional DPI
+  const step = Math.max(1, tileW - 1);
+  for (let x = 0; x < worldW; x += step) {
+    ctx.drawImage(img, x, groundY - 2, tileW, floorH);
+  }
+}
+
 function drawFmFloor(
   ctx: CanvasRenderingContext2D,
   worldW: number,
   worldH: number,
   groundY: number
 ) {
+  const floorImg = assets?.floorFm;
+  if (floorImg) {
+    drawTiledFloor(ctx, floorImg, worldW, worldH, groundY);
+    return;
+  }
+
   const floorH = worldH - groundY;
   const floorGrad = ctx.createLinearGradient(0, groundY, 0, worldH);
   floorGrad.addColorStop(0, '#d9b48a');
@@ -531,6 +573,12 @@ function drawDungeonFloor(
   worldH: number,
   groundY: number
 ) {
+  const floorImg = assets?.floorDungeon;
+  if (floorImg) {
+    drawTiledFloor(ctx, floorImg, worldW, worldH, groundY);
+    return;
+  }
+
   const floorGrad = ctx.createLinearGradient(0, groundY, 0, worldH);
   floorGrad.addColorStop(0, '#443c5e');
   floorGrad.addColorStop(0.3, '#2d2642');
@@ -826,7 +874,7 @@ export function drawMerchantStand(
   time: number,
   isNearShop = false
 ) {
-  const a = assets?.stall;
+  const a = stand.isShop ? (assets?.potionStall ?? assets?.stall) : assets?.stall;
 
   if (a) {
     const drawW = (STAND_H * a.sw) / a.sh;
@@ -858,7 +906,9 @@ export function drawMerchantStand(
     ctx.fill();
 
     if (stand.id === 'merchant-2') ctx.filter = 'hue-rotate(215deg)';
-    else if (stand.id === 'merchant-3') ctx.filter = 'hue-rotate(275deg) saturate(0.85)';
+    else if (stand.id === 'merchant-3' && !assets?.potionStall) {
+      ctx.filter = 'hue-rotate(275deg) saturate(0.85)';
+    }
     drawSprite(ctx, a, bx, by, drawW, STAND_H);
     ctx.filter = 'none';
     ctx.restore();
@@ -1202,20 +1252,28 @@ export function drawSlime(ctx: CanvasRenderingContext2D, slime: SlimeEntity, tim
   if (slime.heartTimer > 0) {
     const progress = Math.min(1, Math.max(0, 1 - slime.heartTimer / 0.95));
     const hx = slime.x + Math.sin(progress * Math.PI * 2) * 5;
-    const hy = slime.y - 60 - progress * 28;
-    const scale = 0.85 + Math.sin(Math.min(1, progress * 2.5) * Math.PI * 0.5) * 0.3;
+    const hy = slime.y - 62 - progress * 30;
+    const scale = 0.8 + Math.sin(Math.min(1, progress * 2.5) * Math.PI * 0.5) * 0.32;
     ctx.save();
     ctx.globalAlpha = Math.max(0, 1 - progress * progress);
     ctx.translate(hx, hy);
     ctx.scale(scale, scale);
-    ctx.font = 'bold 18px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = '#ffffff';
-    ctx.strokeText('♥', 0, 0);
-    ctx.fillStyle = '#ff4d94';
-    ctx.fillText('♥', 0, 0);
+    const heart = assets?.heartBubble;
+    if (heart) {
+      ctx.imageSmoothingEnabled = false;
+      const hSize = 28;
+      const hW = (hSize * heart.sw) / heart.sh;
+      drawSprite(ctx, heart, -hW / 2, -hSize / 2, hW, hSize);
+    } else {
+      ctx.font = 'bold 18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#ffffff';
+      ctx.strokeText('♥', 0, 0);
+      ctx.fillStyle = '#ff4d94';
+      ctx.fillText('♥', 0, 0);
+    }
     ctx.restore();
   }
 }
@@ -1234,12 +1292,12 @@ export function drawJoyCharacter(
   // Level-up golden light pillar!
   if (p.levelUpTimer > 0) {
     const alpha = Math.min(1, p.levelUpTimer);
-    const pillar = ctx.createLinearGradient(0, -240, 0, 0);
+    const pillar = ctx.createLinearGradient(0, p.y - 250, 0, p.y);
     pillar.addColorStop(0, 'rgba(255, 224, 102, 0)');
-    pillar.addColorStop(0.5, `rgba(255, 224, 102, ${alpha * 0.45})`);
-    pillar.addColorStop(1, `rgba(255, 130, 200, ${alpha * 0.65})`);
+    pillar.addColorStop(0.5, `rgba(255, 224, 102, ${alpha * 0.4})`);
+    pillar.addColorStop(1, `rgba(255, 130, 200, ${alpha * 0.55})`);
     ctx.fillStyle = pillar;
-    ctx.fillRect(p.x - 38, p.y - 240, 76, 245);
+    ctx.fillRect(p.x - 40, p.y - 250, 80, 255);
   }
 
   // Tombstone if KO'd (classic MapleStory drop-from-above + thud settle)
@@ -1471,22 +1529,46 @@ export function drawJoyCharacter(
     drawFrame(ctx, strip, frame, -drawW / 2, -drawH, drawW, drawH);
     ctx.restore();
 
-    // Orbiting mini wands on Level Up!
-    if (p.levelUpTimer > 0 && a.vfx?.wandMini) {
-      const wm = a.vfx.wandMini;
-      const wH = 44;
-      const wW = (wH * wm.sw) / wm.sh;
-      const alpha = Math.min(1, p.levelUpTimer * 1.2);
-      for (let i = 0; i < 2; i++) {
-        const ang = time * 5.2 + i * Math.PI;
-        const ox = p.x + Math.cos(ang) * 58;
-        const oy = p.y - 76 + Math.sin(ang * 1.5) * 14;
+    // Orbiting mini wands + pixel-art LEVEL UP! winged crest
+    if (p.levelUpTimer > 0) {
+      if (assets?.vfx?.wandMini) {
+        const wm = assets.vfx.wandMini;
+        const wH = 44;
+        const wW = (wH * wm.sw) / wm.sh;
+        const alpha = Math.min(1, p.levelUpTimer * 1.2);
+        for (let i = 0; i < 2; i++) {
+          const ang = time * 5.2 + i * Math.PI;
+          const ox = p.x + Math.cos(ang) * 58;
+          const oy = p.y - 76 + Math.sin(ang * 1.5) * 14;
+          ctx.save();
+          ctx.imageSmoothingEnabled = false;
+          ctx.globalAlpha = alpha * 0.9;
+          ctx.translate(ox, oy);
+          ctx.rotate(Math.sin(ang) * 0.32);
+          drawSprite(ctx, wm, -wW / 2, -wH / 2, wW, wH);
+          ctx.restore();
+        }
+      }
+
+      if (assets?.levelUp) {
+        const lu = assets.levelUp;
+        const prog = Math.min(1, Math.max(0, 1 - p.levelUpTimer / 1.6));
+        const popScale =
+          prog < 0.16
+            ? 0.55 + (prog / 0.16) * 0.55
+            : prog < 0.28
+              ? 1.1 - ((prog - 0.16) / 0.12) * 0.1
+              : 1.0;
+        const fade = p.levelUpTimer < 0.35 ? p.levelUpTimer / 0.35 : 1;
+        const riseY = p.y - 178 - prog * 26;
+        const drawW = 216;
+        const drawH = (drawW * lu.sh) / lu.sw;
         ctx.save();
         ctx.imageSmoothingEnabled = false;
-        ctx.globalAlpha = alpha * 0.9;
-        ctx.translate(ox, oy);
-        ctx.rotate(Math.sin(ang) * 0.32);
-        drawSprite(ctx, wm, -wW / 2, -wH / 2, wW, wH);
+        ctx.globalAlpha = Math.max(0, Math.min(1, fade));
+        ctx.translate(p.x, riseY);
+        ctx.scale(popScale, popScale);
+        drawSprite(ctx, lu, -drawW / 2, -drawH / 2, drawW, drawH);
         ctx.restore();
       }
     }

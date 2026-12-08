@@ -948,10 +948,17 @@
 }
 
 .bag-btn {
-  padding: 5px 10px;
-  min-height: 42px;
   border-color: #c8a04e;
   background: linear-gradient(180deg, #32407c 0%, #19224e 100%);
+}
+
+.bag-btn .skill-icon-box {
+  border-color: rgba(255, 214, 107, 0.7);
+}
+
+.bag-count-badge {
+  font-size: 9px;
+  padding: 0 3px;
 }
 
 .bag-btn.active {
@@ -1513,7 +1520,7 @@
     min-height: 40px;
   }
   .bag-btn {
-    padding: 4px 8px;
+    padding: 3px;
   }
   .skill-label-text {
     display: none;

@@ -12,8 +12,5 @@ Game sprites and graphics in `public/assets/img/`:
   https://vinish.dev/free-vfx/portals-and-vortex
   Attribution: "Magic Portal Loop" by vinish.dev (https://vinish.dev/free-vfx)
 
-- **Boss, slimes, tombstone, merchant stalls, platforms, backgrounds** — original
+- **Boss, slimes, tombstone, merchant & potion stalls, platforms, floor tiles, HUD icons, VFX crests, backgrounds** — original
   AI-generated art made for this project (see git history).
-
-Note: no third-party copyrighted game sprites are used anywhere in this project;
-all assets are original or openly licensed from the sources above.

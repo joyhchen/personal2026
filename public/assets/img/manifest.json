@@ -234,5 +234,53 @@
       "w": 416,
       "h": 510
     }
+  },
+  "potion-stall.png": {
+    "file": "potion-stall.png",
+    "width": 658,
+    "height": 640,
+    "bbox": {
+      "x": 2,
+      "y": 0,
+      "w": 654,
+      "h": 638
+    }
+  },
+  "icon-bag.png": {
+    "file": "icon-bag.png",
+    "width": 128,
+    "height": 128
+  },
+  "heart-bubble.png": {
+    "file": "heart-bubble.png",
+    "width": 128,
+    "height": 128,
+    "bbox": {
+      "x": 5,
+      "y": 8,
+      "w": 117,
+      "h": 112
+    }
+  },
+  "level-up.png": {
+    "file": "level-up.png",
+    "width": 520,
+    "height": 165,
+    "bbox": {
+      "x": 2,
+      "y": 2,
+      "w": 516,
+      "h": 161
+    }
+  },
+  "floor-fm.png": {
+    "file": "floor-fm.png",
+    "width": 640,
+    "height": 238
+  },
+  "floor-dungeon.png": {
+    "file": "floor-dungeon.png",
+    "width": 640,
+    "height": 251
   }
 }

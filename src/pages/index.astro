@@ -13,11 +13,8 @@ import '../styles/game.css';
       name="description"
       content="Joy Chen's interactive Free Market personal site. Say hi, check out GitHub, LinkedIn, and X, or hop through the portal into the Dungeon."
     />
-    <link
-      rel="icon"
-      type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23ff6eb4'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='18' fill='%23fff'%3E%E2%99%A5%3C/text%3E%3C/svg%3E"
-    />
+    <link rel="icon" type="image/png" href="favicon.png" />
+    <link rel="apple-touch-icon" href="favicon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -359,8 +356,12 @@ import '../styles/game.css';
             <span class="skill-label-text">Elixir</span>
           </button>
           <button id="btn-bag" class="skill-btn bag-btn" type="button" title="Toggle Potion Bag (I)">
-            <span class="bag-key-pill">I</span>
-            <span id="hud-bag-count" class="bag-count-label">Bag 4/10</span>
+            <span class="skill-icon-box">
+              <img class="skill-icon" src="assets/img/icon-bag.png" alt="" aria-hidden="true" />
+              <span class="skill-key">I</span>
+              <span id="hud-bag-count" class="potion-count-badge bag-count-badge">4/10</span>
+            </span>
+            <span class="skill-label-text">Bag</span>
           </button>
         </div>
       </footer>

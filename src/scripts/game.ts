@@ -1029,7 +1029,7 @@ export async function initGame() {
     }
 
     if (hudBagCount) {
-      hudBagCount.textContent = `Bag ${potionInventory.length}/${MAX_POTIONS}`;
+      hudBagCount.textContent = `${potionInventory.length}/${MAX_POTIONS}`;
     }
     if (inventoryOpen) renderInventoryDom();
     if (shopOpen) renderShopDom();
@@ -1136,7 +1136,7 @@ export async function initGame() {
         player.maxMp += 50;
         player.mp = player.maxMp;
         player.levelUpTimer = 1.6;
-        spawnFloatingText(player.x, player.y - 95, 'LEVEL UP!', '#ffe066', 28);
+        spawnFloatingText(player.x, player.y - 108, `LV.${player.level}!`, '#ffe066', 24);
       }
       sound.victory();
       emitParticles(boss.x, boss.y - 55, 36, ['#ffd15c', '#ff6eb4', '#5ce1ff', '#ffffff'], 280);
