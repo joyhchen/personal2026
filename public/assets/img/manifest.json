@@ -111,20 +111,6 @@
     "frames": 1,
     "cols": 1
   },
-  "joy-walk.png": {
-    "file": "joy-walk.png",
-    "width": 466,
-    "height": 720,
-    "frames": 1,
-    "cols": 1
-  },
-  "joy-jump.png": {
-    "file": "joy-jump.png",
-    "width": 466,
-    "height": 720,
-    "frames": 1,
-    "cols": 1
-  },
   "vendor-1.png": {
     "file": "vendor-1.png",
     "width": 445,
@@ -214,16 +200,6 @@
     "width": 64,
     "height": 64
   },
-  "icon-hp.png": {
-    "file": "icon-hp.png",
-    "width": 64,
-    "height": 64
-  },
-  "icon-mp.png": {
-    "file": "icon-mp.png",
-    "width": 64,
-    "height": 64
-  },
   "tombstone.png": {
     "file": "tombstone.png",
     "width": 418,
@@ -282,5 +258,16 @@
     "file": "floor-dungeon.png",
     "width": 640,
     "height": 251
+  },
+  "boss-hurt.png": {
+    "file": "boss-hurt.png",
+    "width": 599,
+    "height": 640,
+    "bbox": {
+      "x": 3,
+      "y": 2,
+      "w": 593,
+      "h": 635
+    }
   }
 }

@@ -503,6 +503,13 @@ export async function initGame() {
     state: 'idle',
     stateTimer: 1.2,
     hitFlash: 0,
+    hurtTimer: 0,
+    windup: null,
+    windupTimer: 0,
+    windupMax: 0,
+    landSquash: 0,
+    slamRingTimer: 0,
+    deathTime: 0,
     grounded: true,
   };
 
@@ -654,6 +661,13 @@ export async function initGame() {
     boss.state = 'idle';
     boss.stateTimer = 1.0;
     boss.hitFlash = 0;
+    boss.hurtTimer = 0;
+    boss.windup = null;
+    boss.windupTimer = 0;
+    boss.windupMax = 0;
+    boss.landSquash = 0;
+    boss.slamRingTimer = 0;
+    boss.deathTime = 0;
     boss.grounded = true;
     projectiles.length = 0;
     resetHitCombo(true);
@@ -1094,6 +1108,7 @@ export async function initGame() {
     if (scene !== 'dungeon' || boss.state === 'dead') return;
     boss.hp = Math.max(0, boss.hp - amount);
     boss.hitFlash = 0.14;
+    boss.hurtTimer = crit ? 0.28 : 0.22;
     boss.vx += player.facing * 120;
     screenShake = Math.max(screenShake, crit ? 7 : 4);
     sound.hit(crit);
@@ -1126,6 +1141,12 @@ export async function initGame() {
 
     if (boss.hp <= 0) {
       boss.state = 'dead';
+      boss.deathTime = 0;
+      boss.windup = null;
+      boss.windupTimer = 0;
+      boss.vy = -240;
+      boss.vx = player.facing * 140;
+      boss.grounded = false;
       player.kills++;
       player.exp += 65;
       if (player.exp >= player.maxExp) {
@@ -1767,90 +1788,158 @@ export async function initGame() {
       }
     }
 
-    // Update Dungeon Boss AI
-    if (scene === 'dungeon' && boss.state !== 'dead') {
-      if (boss.hitFlash > 0) boss.hitFlash = Math.max(0, boss.hitFlash - dt);
-      boss.stateTimer -= dt;
-      boss.facing = player.x < boss.x ? -1 : 1;
-
-      if (boss.state === 'idle' && boss.stateTimer <= 0) {
-        const roll = Math.random();
-        if (roll < 0.45) {
-          boss.state = 'hop';
-          boss.vy = -440;
-          boss.vx = boss.facing * (170 + bossTier * 20);
-          boss.grounded = false;
-          boss.stateTimer = 1.1;
-        } else if (roll < 0.78) {
-          boss.state = 'charge';
-          boss.vx = boss.facing * (250 + bossTier * 22);
-          boss.stateTimer = 0.85;
-        } else {
-          boss.state = 'shoot';
-          boss.vx = 0;
-          boss.stateTimer = 0.7;
-          // Launch dark orb toward player
-          const angle = Math.atan2(player.y - 34 - (boss.y - 52), player.x - boss.x);
-          projectiles.push({
-            x: boss.x + boss.facing * 42,
-            y: boss.y - 52,
-            vx: Math.cos(angle) * 320,
-            vy: Math.sin(angle) * 320,
-            radius: 11,
-            fromPlayer: false,
-            damage: 95 + bossTier * 15,
-            color: '#a855f7',
-            life: 2.6,
-          });
-        }
-      } else if (boss.state !== 'idle' && boss.stateTimer <= 0) {
-        boss.state = 'idle';
-        boss.vx *= 0.3;
-        boss.stateTimer = 0.95;
+    // Update Dungeon Boss AI & Animations
+    if (scene === 'dungeon') {
+      if ((boss.slamRingTimer ?? 0) > 0) {
+        boss.slamRingTimer = Math.max(0, (boss.slamRingTimer ?? 0) - dt);
+      }
+      if ((boss.landSquash ?? 0) > 0) {
+        boss.landSquash = Math.max(0, (boss.landSquash ?? 0) - dt);
       }
 
-      boss.vy += 1200 * dt;
-      boss.x += boss.vx * dt;
-      boss.y += boss.vy * dt;
-      if (boss.grounded) boss.vx *= 0.94;
-      boss.x = Math.max(190, Math.min(WORLD_W - 80, boss.x));
-      if (boss.y >= GROUND_Y) {
-        boss.y = GROUND_Y;
-        boss.vy = 0;
-        boss.grounded = true;
-      }
-
-      // Boss contact damage on player
-      if (
-        !player.dead &&
-        player.invulnTimer <= 0 &&
-        Math.abs(player.x - boss.x) < 72 &&
-        Math.abs(player.y - boss.y) < 90
-      ) {
-        const dmg = 110 + bossTier * 15;
-        player.hp = Math.max(0, player.hp - dmg);
-        player.invulnTimer = 1.05;
-        player.vy = -260;
-        player.vx = (player.x < boss.x ? -1 : 1) * 260;
-        sound.playerHurt();
-        screenShake = 8;
-        spawnFloatingText(player.x, player.y - 78, `-${dmg}`, '#ff4769', 22);
-        if (player.hp <= 0) {
-          player.dead = true;
-          player.deathTime = 0;
-          player.tombstoneLanded = false;
-          player.vy = 0;
-          player.vx = 0;
-          player.attackTimer = 0;
-          resetHitCombo(false);
-          if (dungeonBanner && bannerTitle && bannerBody && bannerPrimaryBtn) {
-            bannerTitle.textContent = 'YOU WERE DEFEATED';
-            bannerBody.textContent = 'A tombstone dropped! Respawn in Free Market and drink a potion or rest to recover.';
-            bannerPrimaryBtn.textContent = 'Respawn in Free Market [R]';
-            dungeonBanner.classList.add('visible');
+      if (boss.state === 'dead') {
+        // Play animated KO knockback tumble -> floor thud -> sparkle dissolve
+        const prevDt = boss.deathTime ?? 0;
+        boss.deathTime = prevDt + dt;
+        if (boss.deathTime < 1.15) {
+          const wasDeadGrounded = boss.grounded;
+          boss.vy += 1250 * dt;
+          boss.x += boss.vx * dt;
+          boss.y += boss.vy * dt;
+          if (boss.grounded) boss.vx *= 0.85;
+          boss.x = Math.max(190, Math.min(WORLD_W - 80, boss.x));
+          if (boss.y >= GROUND_Y) {
+            boss.y = GROUND_Y;
+            boss.vy = 0;
+            boss.grounded = true;
+            if (!wasDeadGrounded) {
+              screenShake = Math.max(screenShake, 6);
+              emitParticles(boss.x, GROUND_Y, 14, ['#9c8cc2', '#ffd15c', '#ff6eb4', '#ffffff'], 135);
+            }
+          }
+          if (prevDt < 0.72 && boss.deathTime >= 0.72) {
+            emitParticles(boss.x, boss.y - 72, 20, ['#ffd15c', '#ff6eb4', '#ffffff', '#b894ff'], 170);
           }
         }
-        updateHudDom();
+      } else {
+        if (boss.hitFlash > 0) boss.hitFlash = Math.max(0, boss.hitFlash - dt);
+        if ((boss.hurtTimer ?? 0) > 0) boss.hurtTimer = Math.max(0, (boss.hurtTimer ?? 0) - dt);
+        boss.stateTimer -= dt;
+        if (boss.state === 'idle' || boss.windup) {
+          boss.facing = player.x < boss.x ? -1 : 1;
+        }
+
+        if (boss.windup) {
+          boss.windupTimer = (boss.windupTimer ?? 0) - dt;
+          boss.vx *= 0.84;
+          if ((boss.windupTimer ?? 0) <= 0) {
+            const action = boss.windup;
+            boss.windup = null;
+            boss.windupTimer = 0;
+            boss.windupMax = 0;
+
+            if (action === 'hop') {
+              boss.state = 'hop';
+              boss.vy = -465;
+              boss.vx = boss.facing * (175 + bossTier * 20);
+              boss.grounded = false;
+              boss.stateTimer = 1.15;
+              emitParticles(boss.x, GROUND_Y, 9, ['#9c8cc2', '#d8cfe8', '#ffffff'], 95);
+            } else if (action === 'charge') {
+              boss.state = 'charge';
+              boss.vx = boss.facing * (275 + bossTier * 24);
+              boss.stateTimer = 0.82;
+              emitParticles(boss.x - boss.facing * 24, GROUND_Y - 12, 10, ['#ff4f7b', '#ffd15c', '#ffffff'], 120);
+            } else {
+              boss.state = 'shoot';
+              boss.vx = -boss.facing * 45;
+              boss.stateTimer = 0.7;
+              // Launch dark orb toward player
+              const angle = Math.atan2(player.y - 34 - (boss.y - 58), player.x - boss.x);
+              projectiles.push({
+                x: boss.x + boss.facing * 44,
+                y: boss.y - 58,
+                vx: Math.cos(angle) * 320,
+                vy: Math.sin(angle) * 320,
+                radius: 11,
+                fromPlayer: false,
+                damage: 95 + bossTier * 15,
+                color: '#a855f7',
+                life: 2.6,
+              });
+            }
+          }
+        } else if (boss.state === 'idle' && boss.stateTimer <= 0) {
+          const roll = Math.random();
+          if (roll < 0.45) {
+            boss.windup = 'hop';
+            boss.windupMax = 0.3;
+            boss.windupTimer = 0.3;
+          } else if (roll < 0.78) {
+            boss.windup = 'charge';
+            boss.windupMax = 0.36;
+            boss.windupTimer = 0.36;
+          } else {
+            boss.windup = 'shoot';
+            boss.windupMax = 0.34;
+            boss.windupTimer = 0.34;
+          }
+        } else if (boss.state !== 'idle' && boss.stateTimer <= 0) {
+          boss.state = 'idle';
+          boss.vx *= 0.3;
+          boss.stateTimer = 0.9;
+        }
+
+        const wasBossGrounded = boss.grounded;
+        boss.vy += 1200 * dt;
+        boss.x += boss.vx * dt;
+        boss.y += boss.vy * dt;
+        if (boss.grounded) boss.vx *= 0.94;
+        boss.x = Math.max(190, Math.min(WORLD_W - 80, boss.x));
+        if (boss.y >= GROUND_Y) {
+          boss.y = GROUND_Y;
+          boss.vy = 0;
+          boss.grounded = true;
+          if (!wasBossGrounded && boss.state === 'hop') {
+            boss.landSquash = 0.28;
+            boss.slamRingTimer = 0.42;
+            screenShake = Math.max(screenShake, 8);
+            emitParticles(boss.x, GROUND_Y, 16, ['#9c8cc2', '#ff6e96', '#ffd15c', '#ffffff'], 165);
+          }
+        }
+
+        // Boss contact damage on player
+        if (
+          !player.dead &&
+          player.invulnTimer <= 0 &&
+          Math.abs(player.x - boss.x) < 72 &&
+          Math.abs(player.y - boss.y) < 90
+        ) {
+          const dmg = 110 + bossTier * 15;
+          player.hp = Math.max(0, player.hp - dmg);
+          player.invulnTimer = 1.05;
+          player.vy = -260;
+          player.vx = (player.x < boss.x ? -1 : 1) * 260;
+          sound.playerHurt();
+          screenShake = 8;
+          spawnFloatingText(player.x, player.y - 78, `-${dmg}`, '#ff4769', 22);
+          if (player.hp <= 0) {
+            player.dead = true;
+            player.deathTime = 0;
+            player.tombstoneLanded = false;
+            player.vy = 0;
+            player.vx = 0;
+            player.attackTimer = 0;
+            resetHitCombo(false);
+            if (dungeonBanner && bannerTitle && bannerBody && bannerPrimaryBtn) {
+              bannerTitle.textContent = 'YOU WERE DEFEATED';
+              bannerBody.textContent = 'A tombstone dropped! Respawn in Free Market and drink a potion or rest to recover.';
+              bannerPrimaryBtn.textContent = 'Respawn in Free Market [R]';
+              dungeonBanner.classList.add('visible');
+            }
+          }
+          updateHudDom();
+        }
       }
     }
 
@@ -2007,7 +2096,7 @@ export async function initGame() {
       drawDungeonBackground(ctx, WORLD_W, WORLD_H, GROUND_Y, dungeonPlatforms, time);
       drawAmbientAtmosphere(ctx, 'dungeon', WORLD_W, GROUND_Y, time, 'back');
       drawPortal(ctx, dungeonReturnPortal, time, isNearPortal(dungeonReturnPortal));
-      drawBossMonster(ctx, boss, time);
+      drawBossMonster(ctx, boss, time, GROUND_Y);
     }
 
     // Ground click ripples

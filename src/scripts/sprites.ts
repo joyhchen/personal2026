@@ -67,6 +67,13 @@ export interface BossEntity {
   state: 'idle' | 'hop' | 'charge' | 'shoot' | 'dead';
   stateTimer: number;
   hitFlash: number;
+  hurtTimer?: number;
+  windup?: 'hop' | 'charge' | 'shoot' | null;
+  windupTimer?: number;
+  windupMax?: number;
+  landSquash?: number;
+  slamRingTimer?: number;
+  deathTime?: number;
   grounded: boolean;
 }
 
@@ -151,6 +158,7 @@ export interface GameAssets {
   vendors: SpriteAsset[];
   slimes: Record<SlimeColor, SpriteAsset>;
   boss: SpriteAsset;
+  bossHurt: SpriteAsset;
   tombstone: SpriteAsset;
   stall: SpriteAsset;
   potionStall: SpriteAsset;
@@ -216,8 +224,6 @@ export async function loadGameAssets(): Promise<GameAssets> {
 
   const [
     joyIdle,
-    joyWalk,
-    joyJump,
     joyAttack,
     vfxSlashArc,
     vfxStarburst,
@@ -235,6 +241,7 @@ export async function loadGameAssets(): Promise<GameAssets> {
     orange,
     pink,
     boss,
+    bossHurt,
     tombstone,
     stall,
     potionStall,
@@ -249,8 +256,6 @@ export async function loadGameAssets(): Promise<GameAssets> {
     floorDungeon,
   ] = await Promise.all([
     sprite('joy-idle.png'),
-    sprite('joy-walk.png'),
-    sprite('joy-jump.png'),
     sprite('joy-attack.png'),
     sprite('vfx-slash-arc.png'),
     sprite('vfx-starburst.png'),
@@ -268,6 +273,7 @@ export async function loadGameAssets(): Promise<GameAssets> {
     sprite('slime-orange.png'),
     sprite('slime-pink.png'),
     sprite('boss.png'),
+    sprite('boss-hurt.png'),
     sprite('tombstone.png'),
     sprite('merchant-stall.png'),
     sprite('potion-stall.png'),
@@ -283,7 +289,7 @@ export async function loadGameAssets(): Promise<GameAssets> {
   ]);
 
   return {
-    joy: { idle: joyIdle, walk: joyWalk, jump: joyJump, attack: joyAttack },
+    joy: { idle: joyIdle, walk: joyIdle, jump: joyIdle, attack: joyAttack },
     vfx: {
       slashArc: vfxSlashArc,
       starburst: vfxStarburst,
@@ -297,6 +303,7 @@ export async function loadGameAssets(): Promise<GameAssets> {
     vendors: [vendor1, vendor2, vendor3],
     slimes: { green, blue, orange, pink },
     boss,
+    bossHurt,
     tombstone,
     stall,
     potionStall,
@@ -2409,38 +2416,257 @@ function drawJoyVectorFallback(
 export function drawBossMonster(
   ctx: CanvasRenderingContext2D,
   boss: BossEntity,
-  time: number
+  time: number,
+  groundY = 585
 ) {
-  if (boss.state === 'dead') return;
-  const a = assets?.boss;
+  const isDead = boss.state === 'dead';
+  const deathTime = boss.deathTime ?? 0;
+  const deathDur = 1.05;
+  if (isDead && deathTime >= deathDur) return;
+
+  const baseSprite = assets?.boss;
+  const hurtSprite = assets?.bossHurt ?? baseSprite;
+
+  // Classic Mushmom ground-slam shockwave ring (drawn flat on the dungeon floor)
+  const slamTimer = boss.slamRingTimer ?? 0;
+  if (slamTimer > 0) {
+    const p = 1 - Math.min(1, slamTimer / 0.42);
+    const rx = 52 + p * 155;
+    const ry = 10 + p * 22;
+    const ringAlpha = (1 - p) * 0.82;
+    ctx.save();
+    ctx.strokeStyle = `rgba(255, 118, 152, ${ringAlpha})`;
+    ctx.lineWidth = Math.max(1.5, 6 * (1 - p));
+    ctx.beginPath();
+    ctx.ellipse(boss.x, groundY + 2, rx, ry, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = `rgba(255, 224, 120, ${ringAlpha * 0.75})`;
+    ctx.lineWidth = Math.max(1, 3 * (1 - p));
+    ctx.beginPath();
+    ctx.ellipse(boss.x, groundY + 2, rx * 0.72, ry * 0.72, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Grounded shadow stays anchored on the floor and shrinks smoothly while jumping
+  const alt = Math.max(0, groundY - boss.y);
+  const shadowScale = Math.max(0.45, 1 - alt / 260);
+  const deadAlpha = isDead
+    ? Math.max(0, deathTime < 0.52 ? 1 : 1 - (deathTime - 0.52) / (deathDur - 0.52))
+    : 1;
+
+  ctx.save();
+  ctx.globalAlpha = deadAlpha;
+  ctx.fillStyle = `rgba(0, 0, 0, ${0.38 * shadowScale})`;
+  ctx.beginPath();
+  ctx.ellipse(boss.x, groundY + 4, 62 * shadowScale, 12 * shadowScale, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
 
   ctx.save();
   ctx.translate(boss.x, boss.y);
 
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
-  ctx.beginPath();
-  ctx.ellipse(0, 4, 58, 12, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  if (a) {
-    const isCharging = boss.state === 'charge';
-    const breath = Math.sin(time * 4.5) * 0.03;
+  if (baseSprite) {
+    const isHurt = !isDead && (boss.hurtTimer ?? 0) > 0;
+    const activeSprite = isDead || isHurt ? hurtSprite! : baseSprite;
     const drawH = BOSS_H;
-    const drawW = (drawH * a.sw) / a.sh;
+    const drawW = (drawH * activeSprite.sw) / activeSprite.sh;
 
-    if (isCharging) {
-      ctx.fillStyle = 'rgba(255, 64, 110, 0.25)';
+    const windup = !isDead ? boss.windup ?? null : null;
+    const windupProg =
+      windup && (boss.windupMax ?? 0) > 0
+        ? Math.min(1, Math.max(0, 1 - (boss.windupTimer ?? 0) / (boss.windupMax ?? 1)))
+        : 0;
+
+    // Base expressive animation transform (scale, rotation, offset)
+    let scaleX = 1;
+    let scaleY = 1;
+    let rot = 0;
+    let offsetX = 0;
+    let offsetY = 0;
+    let bodyAlpha = deadAlpha;
+
+    if (isDead) {
+      // Dramatic KO tumble -> squash flatten -> sparkle dissolve
+      const tumble = Math.min(1, deathTime / 0.36);
+      const easeOut = 1 - Math.pow(1 - tumble, 3);
+      rot = -boss.facing * (0.48 * easeOut);
+      if (boss.grounded && deathTime > 0.24) {
+        scaleX = 1.14;
+        scaleY = 0.82;
+        offsetY = 8;
+      } else {
+        scaleX = 0.96;
+        scaleY = 1.04;
+      }
+      if (deathTime > 0.45 && Math.floor(deathTime * 22) % 2 === 0) {
+        bodyAlpha *= 0.62;
+      }
+    } else if (isHurt) {
+      // Snappy hurt/flinch recoil jitter
+      const hp = Math.min(1, (boss.hurtTimer ?? 0) / 0.24);
+      const jitter = Math.sin(time * 55) * 4.5 * hp;
+      offsetX = -boss.facing * 7 * hp + jitter;
+      offsetY = -4 * hp;
+      rot = -boss.facing * 0.13 * hp;
+      scaleX = 0.94 + 0.06 * (1 - hp);
+      scaleY = 1.07 - 0.07 * (1 - hp);
+    } else if (windup === 'hop') {
+      // Coiling crouch telegraph before jumping!
+      const coil = Math.sin(windupProg * (Math.PI / 2));
+      scaleX = 1 + 0.22 * coil;
+      scaleY = 1 - 0.22 * coil;
+      offsetX = Math.sin(time * 48) * 2.5 * coil;
+    } else if (windup === 'charge') {
+      // Aggressive lean-back wind-up before bull-charge
+      const rev = Math.sin(windupProg * (Math.PI / 2));
+      rot = -boss.facing * 0.15 * rev;
+      scaleX = 1 + 0.1 * rev;
+      scaleY = 1 - 0.08 * rev;
+      offsetX = -boss.facing * 8 * rev + Math.sin(time * 52) * 2 * rev;
+    } else if (windup === 'shoot') {
+      // Gathering arcane energy before spitting dark orb
+      const gather = Math.sin(windupProg * (Math.PI / 2));
+      scaleX = 1 + 0.09 * gather;
+      scaleY = 1 - 0.07 * gather;
+      rot = -boss.facing * 0.06 * gather;
+    } else if (boss.state === 'hop' && !boss.grounded) {
+      // Velocity-driven airborne stretch & arc tilt
+      const vNorm = Math.max(-1, Math.min(1, boss.vy / 460));
+      if (vNorm < 0) {
+        // Rising leap stretch
+        const up = -vNorm;
+        scaleX = 1 - 0.12 * up;
+        scaleY = 1 + 0.15 * up;
+      } else {
+        // Diving slam stretch
+        scaleX = 1 - 0.08 * vNorm;
+        scaleY = 1 + 0.11 * vNorm;
+      }
+      rot = boss.facing * (0.09 + vNorm * 0.08);
+    } else if (boss.state === 'charge') {
+      // Forward bull-charge surge
+      const stride = Math.sin(time * 24);
+      rot = boss.facing * (0.14 + stride * 0.03);
+      scaleX = 1.08 + stride * 0.03;
+      scaleY = 0.93 - stride * 0.03;
+      offsetY = -Math.abs(stride) * 6;
+    } else if (boss.state === 'shoot') {
+      // Brief firing recoil follow-through
+      const recoil = Math.min(1, Math.max(0, (boss.stateTimer - 0.4) / 0.3));
+      scaleX = 1 + 0.12 * recoil;
+      scaleY = 1 - 0.09 * recoil;
+      rot = boss.facing * 0.08 * recoil;
+    } else {
+      // Lively idle breathing bounce & subtle rhythmic sway
+      const breath = Math.sin(time * 4.6);
+      const sway = Math.sin(time * 2.3);
+      scaleX = 1 + breath * 0.04;
+      scaleY = 1 - breath * 0.045;
+      rot = sway * 0.03;
+    }
+
+    // Heavy Mushmom landing squash-and-settle override when slamming back down
+    const landSq = boss.landSquash ?? 0;
+    if (!isDead && landSq > 0) {
+      const q = Math.sin(Math.min(1, landSq / 0.28) * (Math.PI / 2));
+      scaleX *= 1 + 0.24 * q;
+      scaleY *= 1 - 0.21 * q;
+    }
+
+    // Charge speed-afterimages trailing behind Mushmom
+    if (!isDead && boss.state === 'charge') {
+      for (let i = 2; i >= 1; i--) {
+        ctx.save();
+        ctx.globalAlpha = 0.22 / i;
+        ctx.filter = 'brightness(1.3) saturate(1.8) hue-rotate(-14deg)';
+        ctx.translate(offsetX - boss.facing * i * 24, offsetY);
+        ctx.rotate(rot);
+        ctx.scale((boss.facing < 0 ? -1 : 1) * scaleX, scaleY);
+        drawSprite(ctx, baseSprite, -drawW / 2, -drawH, drawW, drawH);
+        ctx.filter = 'none';
+        ctx.restore();
+      }
+    }
+
+    // Telegraph / Charge pulsing crimson aura behind boss
+    if (!isDead && (boss.state === 'charge' || windup === 'charge')) {
+      const auraPulse = 0.28 + Math.sin(time * 22) * 0.08;
+      const auraGrad = ctx.createRadialGradient(0, -drawH * 0.52, 14, 0, -drawH * 0.52, drawW * 0.68);
+      auraGrad.addColorStop(0, `rgba(255, 72, 118, ${auraPulse})`);
+      auraGrad.addColorStop(1, 'rgba(255, 64, 110, 0)');
+      ctx.fillStyle = auraGrad;
       ctx.beginPath();
-      ctx.arc(0, -drawH * 0.55, drawW * 0.62, 0, Math.PI * 2);
+      ctx.arc(0, -drawH * 0.52, drawW * 0.68, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    if (boss.hitFlash > 0) {
-      ctx.filter = 'brightness(2.1) saturate(0.55)';
+    // Main boss sprite
+    ctx.save();
+    ctx.globalAlpha = bodyAlpha;
+    if (boss.hitFlash > 0 && !isDead) {
+      ctx.filter = 'brightness(2.05) saturate(0.6)';
+    } else if (windup === 'charge') {
+      ctx.filter = `brightness(${1 + windupProg * 0.25}) saturate(${1 + windupProg * 0.35})`;
     }
-    ctx.scale((boss.facing < 0 ? -1 : 1) * (1 + breath), 1 - breath);
-    drawSprite(ctx, a, -drawW / 2, -drawH, drawW, drawH);
+    ctx.translate(offsetX, offsetY);
+    ctx.rotate(rot);
+    ctx.scale((boss.facing < 0 ? -1 : 1) * scaleX, scaleY);
+    drawSprite(ctx, activeSprite, -drawW / 2, -drawH, drawW, drawH);
     ctx.filter = 'none';
+    ctx.restore();
+
+    // Telegraph cues in front/above boss so attacks are super readable!
+    if (windup === 'charge') {
+      // Crisp crimson-gold "!" danger telegraph above brow
+      const pop = 0.7 + Math.sin(windupProg * Math.PI) * 0.45;
+      ctx.save();
+      ctx.translate(0, -drawH - 18);
+      ctx.scale(pop, pop);
+      ctx.font = '800 28px "Pixelify Sans", "Azeret Mono", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#2d0618';
+      ctx.strokeText('!', 0, 0);
+      ctx.fillStyle = '#ffe066';
+      ctx.fillText('!', 0, 0);
+      ctx.restore();
+    } else if (windup === 'shoot') {
+      // Swirling purple-magenta gathering orb in front of mouth
+      const ox = boss.facing * 44;
+      const oy = -58;
+      const orbR = 6 + windupProg * 14;
+      ctx.save();
+      const grad = ctx.createRadialGradient(ox, oy, 2, ox, oy, orbR * 1.9);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.45, 'rgba(216, 108, 255, 0.92)');
+      grad.addColorStop(1, 'rgba(168, 85, 247, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(ox, oy, orbR * 1.9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else if (isDead && bodyAlpha > 0.1) {
+      // Orbiting comical golden KO dizzy stars above Mushmom as she collapses!
+      ctx.save();
+      ctx.globalAlpha = bodyAlpha;
+      for (let i = 0; i < 3; i++) {
+        const ang = time * 6.5 + (i * Math.PI * 2) / 3;
+        const sx = Math.cos(ang) * 38;
+        const sy = -drawH * 0.78 + Math.sin(ang) * 11;
+        ctx.fillStyle = i % 2 === 0 ? '#ffe766' : '#ff8ec8';
+        ctx.strokeStyle = '#331428';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     ctx.restore();
     return;
   }
