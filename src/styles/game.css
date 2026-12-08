@@ -134,7 +134,7 @@
   top: calc(var(--space-3) + 46px);
   left: 50%;
   transform: translateX(-50%);
-  width: min(440px, calc(100vw - 24px));
+  width: min(480px, calc(100vw - 24px));
   padding: var(--space-2) var(--space-3);
   background: linear-gradient(180deg, rgba(30, 24, 50, 0.95), rgba(12, 16, 38, 0.97));
   border: 2px solid #0c1030;
@@ -155,8 +155,45 @@
 .boss-header {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
+  gap: 8px;
   margin-bottom: var(--space-1);
+}
+
+.boss-title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.boss-switch-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 20px;
+  padding: 0;
+  border-radius: 4px;
+  border: 1.5px solid rgba(255, 214, 107, 0.55);
+  background: rgba(16, 22, 56, 0.9);
+  color: #ffd66b;
+  font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
+  pointer-events: auto;
+  flex-shrink: 0;
+  transition: transform 90ms ease, background-color 120ms ease, border-color 120ms ease;
+}
+
+.boss-switch-btn:hover {
+  background: rgba(42, 54, 118, 0.96);
+  border-color: #fff2b2;
+  color: #ffffff;
+}
+
+.boss-switch-btn:active {
+  transform: scale(0.92);
 }
 
 .boss-name {

@@ -16,6 +16,7 @@ import {
   setGameAssets,
   type AttackVfx,
   type BossEntity,
+  type BossKind,
   type DamageNumberVisual,
   type MerchantStand,
   type Platform,
@@ -157,6 +158,8 @@ export async function initGame() {
   const mapTitle = document.getElementById('map-title') as HTMLElement | null;
   const mapSub = document.getElementById('map-sub') as HTMLElement | null;
   const bossHud = document.getElementById('boss-hud') as HTMLElement | null;
+  const bossPrevBtn = document.getElementById('boss-prev-btn') as HTMLButtonElement | null;
+  const bossNextBtn = document.getElementById('boss-next-btn') as HTMLButtonElement | null;
   const bossNameEl = document.getElementById('boss-name') as HTMLElement | null;
   const bossHpText = document.getElementById('boss-hp-text') as HTMLElement | null;
   const bossBarFill = document.getElementById('boss-bar-fill') as HTMLElement | null;
@@ -481,15 +484,90 @@ export async function initGame() {
     },
   ];
 
-  // Dungeon Boss
-  const BOSS_NAMES = [
-    'CRIMSON HORNED MUSHMOM',
-    'SHADOW BALROG LORD',
-    'ROYAL PINK BEAN',
+  // Dungeon Boss Roster (all share full expressive squash/windup/hurt/KO animations!)
+  interface BossSpec {
+    kind: BossKind;
+    name: string;
+    orbColor: string;
+    hopVy: number;
+    hopSpeed: number;
+    chargeSpeed: number;
+    hopChance: number;
+    chargeChance: number;
+    dustColors: string[];
+    chargeColors: string[];
+    slamColors: string[];
+    deathColors: string[];
+  }
+
+  const BOSS_ROSTER: BossSpec[] = [
+    {
+      kind: 'mushmom',
+      name: 'CRIMSON HORNED MUSHMOM',
+      orbColor: '#a855f7',
+      hopVy: -465,
+      hopSpeed: 175,
+      chargeSpeed: 275,
+      hopChance: 0.45,
+      chargeChance: 0.33,
+      dustColors: ['#9c8cc2', '#d8cfe8', '#ffffff'],
+      chargeColors: ['#ff4f7b', '#ffd15c', '#ffffff'],
+      slamColors: ['#9c8cc2', '#ff6e96', '#ffd15c', '#ffffff'],
+      deathColors: ['#ffd15c', '#ff6eb4', '#ffffff', '#b894ff'],
+    },
+    {
+      kind: 'slime',
+      name: 'ROYAL KING SLIME',
+      orbColor: '#4ade80',
+      hopVy: -520,
+      hopSpeed: 195,
+      chargeSpeed: 260,
+      hopChance: 0.58,
+      chargeChance: 0.22,
+      dustColors: ['#4ade80', '#bbf7d0', '#ffffff'],
+      chargeColors: ['#22c55e', '#fde047', '#ffffff'],
+      slamColors: ['#22c55e', '#86efac', '#fde047', '#ffffff'],
+      deathColors: ['#4ade80', '#fde047', '#ffffff', '#86efac'],
+    },
+    {
+      kind: 'tree',
+      name: 'ANCIENT CURSED STUMPY',
+      orbColor: '#f59e0b',
+      hopVy: -430,
+      hopSpeed: 155,
+      chargeSpeed: 255,
+      hopChance: 0.4,
+      chargeChance: 0.28,
+      dustColors: ['#86efac', '#d97706', '#fef08a'],
+      chargeColors: ['#f59e0b', '#4ade80', '#fef08a'],
+      slamColors: ['#d97706', '#4ade80', '#fde047', '#a16207'],
+      deathColors: ['#4ade80', '#f59e0b', '#fef08a', '#ffffff'],
+    },
+    {
+      kind: 'pig',
+      name: 'EVIL RIBBON BOAR KING',
+      orbColor: '#ff5733',
+      hopVy: -460,
+      hopSpeed: 185,
+      chargeSpeed: 320,
+      hopChance: 0.3,
+      chargeChance: 0.48,
+      dustColors: ['#fb923c', '#fde047', '#ffffff'],
+      chargeColors: ['#ef4444', '#fb923c', '#fde047', '#ffffff'],
+      slamColors: ['#ef4444', '#fb923c', '#fde047', '#ffffff'],
+      deathColors: ['#fb923c', '#ef4444', '#fde047', '#ffffff'],
+    },
   ];
+
+  function getBossSpec(kind: BossKind): BossSpec {
+    return BOSS_ROSTER.find((b) => b.kind === kind) ?? BOSS_ROSTER[0];
+  }
+
   let bossTier = 1;
+  let bossRosterIndex = 0;
   const boss: BossEntity = {
-    name: `${BOSS_NAMES[0]} LV.200`,
+    kind: BOSS_ROSTER[0].kind,
+    name: `${BOSS_ROSTER[0].name} LV.200`,
     tier: 1,
     x: 920,
     y: GROUND_Y,
@@ -647,10 +725,16 @@ export async function initGame() {
     syncComboHud(milestone ? 'milestone' : 'pop');
   }
 
-  function spawnBoss(tier: number) {
+  function spawnBoss(tier: number, rosterIndex?: number) {
     bossTier = tier;
+    bossRosterIndex =
+      rosterIndex !== undefined
+        ? ((rosterIndex % BOSS_ROSTER.length) + BOSS_ROSTER.length) % BOSS_ROSTER.length
+        : (tier - 1) % BOSS_ROSTER.length;
+    const spec = BOSS_ROSTER[bossRosterIndex];
+    boss.kind = spec.kind;
     boss.tier = tier;
-    boss.name = `${BOSS_NAMES[(tier - 1) % BOSS_NAMES.length]} LV.${180 + tier * 20}`;
+    boss.name = `${spec.name} LV.${180 + tier * 20}`;
     boss.maxHp = 850 + tier * 350;
     boss.hp = boss.maxHp;
     boss.x = 930;
@@ -673,6 +757,17 @@ export async function initGame() {
     resetHitCombo(true);
     if (dungeonBanner) dungeonBanner.classList.remove('visible');
     updateHudDom();
+  }
+
+  function cycleBossMonster(delta: number) {
+    if (scene !== 'dungeon') return;
+    sound.unlock();
+    spawnBoss(bossTier, bossRosterIndex + delta);
+    const spec = getBossSpec(boss.kind);
+    boss.landSquash = 0.24;
+    boss.slamRingTimer = 0.36;
+    emitParticles(boss.x, boss.y - 70, 22, spec.deathColors, 210);
+    showToast(`Summoned ${boss.name}!`, 2.4);
   }
 
   function enterScene(target: SceneName) {
@@ -963,7 +1058,7 @@ export async function initGame() {
       if (quickPortalBtn) quickPortalBtn.textContent = 'Enter Dungeon →';
     } else {
       if (mapTitle) mapTitle.textContent = 'HENESYS DUNGEON — BOSS LAIR';
-      if (mapSub) mapSub.textContent = 'Attack: Z / X / C · Potions: 1 / 2 / 3 · Bag: I';
+      if (mapSub) mapSub.textContent = 'Attack: Z / X / C · Potions: 1 / 2 / 3 · Switch Boss: [ / ]';
       if (mapDot) mapDot.classList.add('dungeon');
       if (bossHud) bossHud.classList.add('visible');
       if (joyBubble) joyBubble.classList.add('hidden');
@@ -1160,7 +1255,7 @@ export async function initGame() {
         spawnFloatingText(player.x, player.y - 108, `LV.${player.level}!`, '#ffe066', 24);
       }
       sound.victory();
-      emitParticles(boss.x, boss.y - 55, 36, ['#ffd15c', '#ff6eb4', '#5ce1ff', '#ffffff'], 280);
+      emitParticles(boss.x, boss.y - 55, 36, getBossSpec(boss.kind).deathColors, 280);
       // Drop bouncing golden jesos coins
       for (let i = 0; i < 8; i++) {
         coins.push({
@@ -1474,7 +1569,7 @@ export async function initGame() {
     if (player.dead) {
       enterScene('free_market');
     } else if (scene === 'dungeon' && boss.state === 'dead') {
-      spawnBoss(bossTier + 1);
+      spawnBoss(bossTier + 1, bossRosterIndex + 1);
       showToast(`A stronger boss appeared: ${boss.name}!`, 3.0);
     }
   }
@@ -1790,6 +1885,7 @@ export async function initGame() {
 
     // Update Dungeon Boss AI & Animations
     if (scene === 'dungeon') {
+      const bossSpec = getBossSpec(boss.kind);
       if ((boss.slamRingTimer ?? 0) > 0) {
         boss.slamRingTimer = Math.max(0, (boss.slamRingTimer ?? 0) - dt);
       }
@@ -1814,11 +1910,11 @@ export async function initGame() {
             boss.grounded = true;
             if (!wasDeadGrounded) {
               screenShake = Math.max(screenShake, 6);
-              emitParticles(boss.x, GROUND_Y, 14, ['#9c8cc2', '#ffd15c', '#ff6eb4', '#ffffff'], 135);
+              emitParticles(boss.x, GROUND_Y, 14, bossSpec.slamColors, 135);
             }
           }
           if (prevDt < 0.72 && boss.deathTime >= 0.72) {
-            emitParticles(boss.x, boss.y - 72, 20, ['#ffd15c', '#ff6eb4', '#ffffff', '#b894ff'], 170);
+            emitParticles(boss.x, boss.y - 72, 20, bossSpec.deathColors, 170);
           }
         }
       } else {
@@ -1840,21 +1936,21 @@ export async function initGame() {
 
             if (action === 'hop') {
               boss.state = 'hop';
-              boss.vy = -465;
-              boss.vx = boss.facing * (175 + bossTier * 20);
+              boss.vy = bossSpec.hopVy;
+              boss.vx = boss.facing * (bossSpec.hopSpeed + bossTier * 20);
               boss.grounded = false;
               boss.stateTimer = 1.15;
-              emitParticles(boss.x, GROUND_Y, 9, ['#9c8cc2', '#d8cfe8', '#ffffff'], 95);
+              emitParticles(boss.x, GROUND_Y, 9, bossSpec.dustColors, 95);
             } else if (action === 'charge') {
               boss.state = 'charge';
-              boss.vx = boss.facing * (275 + bossTier * 24);
+              boss.vx = boss.facing * (bossSpec.chargeSpeed + bossTier * 24);
               boss.stateTimer = 0.82;
-              emitParticles(boss.x - boss.facing * 24, GROUND_Y - 12, 10, ['#ff4f7b', '#ffd15c', '#ffffff'], 120);
+              emitParticles(boss.x - boss.facing * 24, GROUND_Y - 12, 10, bossSpec.chargeColors, 120);
             } else {
               boss.state = 'shoot';
               boss.vx = -boss.facing * 45;
               boss.stateTimer = 0.7;
-              // Launch dark orb toward player
+              // Launch themed orb toward player
               const angle = Math.atan2(player.y - 34 - (boss.y - 58), player.x - boss.x);
               projectiles.push({
                 x: boss.x + boss.facing * 44,
@@ -1864,18 +1960,18 @@ export async function initGame() {
                 radius: 11,
                 fromPlayer: false,
                 damage: 95 + bossTier * 15,
-                color: '#a855f7',
+                color: bossSpec.orbColor,
                 life: 2.6,
               });
             }
           }
         } else if (boss.state === 'idle' && boss.stateTimer <= 0) {
           const roll = Math.random();
-          if (roll < 0.45) {
+          if (roll < bossSpec.hopChance) {
             boss.windup = 'hop';
             boss.windupMax = 0.3;
             boss.windupTimer = 0.3;
-          } else if (roll < 0.78) {
+          } else if (roll < bossSpec.hopChance + bossSpec.chargeChance) {
             boss.windup = 'charge';
             boss.windupMax = 0.36;
             boss.windupTimer = 0.36;
@@ -1904,7 +2000,7 @@ export async function initGame() {
             boss.landSquash = 0.28;
             boss.slamRingTimer = 0.42;
             screenShake = Math.max(screenShake, 8);
-            emitParticles(boss.x, GROUND_Y, 16, ['#9c8cc2', '#ff6e96', '#ffd15c', '#ffffff'], 165);
+            emitParticles(boss.x, GROUND_Y, 16, bossSpec.slamColors, 165);
           }
         }
 
@@ -2233,6 +2329,10 @@ export async function initGame() {
         usePotion('elixir');
       } else if (code === 'KeyR') {
         handleRespawnOrNextBoss();
+      } else if (code === 'BracketLeft') {
+        cycleBossMonster(-1);
+      } else if (code === 'BracketRight') {
+        cycleBossMonster(1);
       }
     }
     keys[code] = true;
@@ -2399,6 +2499,8 @@ export async function initGame() {
 
   bannerPrimaryBtn?.addEventListener('click', () => handleRespawnOrNextBoss());
   bannerReturnBtn?.addEventListener('click', () => enterScene('free_market'));
+  bossPrevBtn?.addEventListener('click', () => cycleBossMonster(-1));
+  bossNextBtn?.addEventListener('click', () => cycleBossMonster(1));
 
   // Mobile Touch Pad buttons
   const bindHold = (id: string, key: string) => {
@@ -2527,6 +2629,8 @@ export async function initGame() {
       boss:
         scene === 'dungeon'
           ? {
+              kind: boss.kind,
+              tier: boss.tier,
               name: boss.name,
               x: Math.round(boss.x),
               y: Math.round(boss.y),

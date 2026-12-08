@@ -64,7 +64,27 @@ import '../styles/game.css';
       <!-- Boss HP Bar (Dungeon only) -->
       <section id="boss-hud" class="boss-hud" aria-live="polite">
         <div class="boss-header">
-          <span id="boss-name" class="boss-name">CRIMSON HORNED MUSHMOM LV.200</span>
+          <div class="boss-title-group">
+            <button
+              id="boss-prev-btn"
+              class="boss-switch-btn"
+              type="button"
+              title="Previous Boss Monster ([)"
+              aria-label="Switch to previous boss monster"
+            >
+              ◀
+            </button>
+            <span id="boss-name" class="boss-name">CRIMSON HORNED MUSHMOM LV.200</span>
+            <button
+              id="boss-next-btn"
+              class="boss-switch-btn"
+              type="button"
+              title="Next Boss Monster (])"
+              aria-label="Switch to next boss monster"
+            >
+              ▶
+            </button>
+          </div>
           <span id="boss-hp-text" class="boss-hp-text">1200 / 1200</span>
         </div>
         <div class="boss-bar-track">

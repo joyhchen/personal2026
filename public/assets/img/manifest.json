@@ -269,5 +269,82 @@
       "w": 593,
       "h": 635
     }
+  },
+  "boss-slime.png": {
+    "file": "boss-slime.png",
+    "width": 653,
+    "height": 640,
+    "bbox": {
+      "x": 2,
+      "y": 2,
+      "w": 649,
+      "h": 636
+    }
+  },
+  "boss-slime-hurt.png": {
+    "file": "boss-slime-hurt.png",
+    "width": 649,
+    "height": 640,
+    "bbox": {
+      "x": 2,
+      "y": 2,
+      "w": 645,
+      "h": 636
+    }
+  },
+  "boss-tree.png": {
+    "file": "boss-tree.png",
+    "width": 636,
+    "height": 640,
+    "bbox": {
+      "x": 3,
+      "y": 2,
+      "w": 631,
+      "h": 637
+    }
+  },
+  "boss-tree-hurt.png": {
+    "file": "boss-tree-hurt.png",
+    "width": 635,
+    "height": 640,
+    "bbox": {
+      "x": 2,
+      "y": 2,
+      "w": 631,
+      "h": 637
+    }
+  },
+  "boss-pig.png": {
+    "file": "boss-pig.png",
+    "width": 645,
+    "height": 640,
+    "bbox": {
+      "x": 2,
+      "y": 2,
+      "w": 641,
+      "h": 636
+    }
+  },
+  "boss-pig-hurt.png": {
+    "file": "boss-pig-hurt.png",
+    "width": 679,
+    "height": 640,
+    "bbox": {
+      "x": 3,
+      "y": 2,
+      "w": 674,
+      "h": 636
+    }
+  },
+  "name-tag.png": {
+    "file": "name-tag.png",
+    "width": 654,
+    "height": 309,
+    "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 654,
+      "h": 309
+    }
   }
 }

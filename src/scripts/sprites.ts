@@ -52,7 +52,10 @@ export interface PortalEntity {
   targetScene: 'free_market' | 'dungeon';
 }
 
+export type BossKind = 'mushmom' | 'slime' | 'tree' | 'pig';
+
 export interface BossEntity {
+  kind: BossKind;
   name: string;
   tier: number;
   x: number;
@@ -152,6 +155,11 @@ export interface AttackVfxAssets {
   wandMini: SpriteAsset;
 }
 
+export interface BossSpritePair {
+  base: SpriteAsset;
+  hurt: SpriteAsset;
+}
+
 export interface GameAssets {
   joy: { idle: SpriteAsset; walk: SpriteAsset; jump: SpriteAsset; attack: SpriteAsset };
   vfx: AttackVfxAssets;
@@ -159,6 +167,7 @@ export interface GameAssets {
   slimes: Record<SlimeColor, SpriteAsset>;
   boss: SpriteAsset;
   bossHurt: SpriteAsset;
+  bosses: Record<BossKind, BossSpritePair>;
   tombstone: SpriteAsset;
   stall: SpriteAsset;
   potionStall: SpriteAsset;
@@ -167,6 +176,7 @@ export interface GameAssets {
   platformStone: SpriteAsset;
   heartBubble: SpriteAsset;
   levelUp: SpriteAsset;
+  nameTag: SpriteAsset;
   fmBg: HTMLImageElement;
   dungeonBg: HTMLImageElement;
   floorFm: HTMLImageElement;
@@ -242,6 +252,12 @@ export async function loadGameAssets(): Promise<GameAssets> {
     pink,
     boss,
     bossHurt,
+    bossSlime,
+    bossSlimeHurt,
+    bossTree,
+    bossTreeHurt,
+    bossPig,
+    bossPigHurt,
     tombstone,
     stall,
     potionStall,
@@ -250,6 +266,7 @@ export async function loadGameAssets(): Promise<GameAssets> {
     stone,
     heartBubble,
     levelUp,
+    nameTag,
     fmBg,
     dungeonBg,
     floorFm,
@@ -274,6 +291,12 @@ export async function loadGameAssets(): Promise<GameAssets> {
     sprite('slime-pink.png'),
     sprite('boss.png'),
     sprite('boss-hurt.png'),
+    sprite('boss-slime.png'),
+    sprite('boss-slime-hurt.png'),
+    sprite('boss-tree.png'),
+    sprite('boss-tree-hurt.png'),
+    sprite('boss-pig.png'),
+    sprite('boss-pig-hurt.png'),
     sprite('tombstone.png'),
     sprite('merchant-stall.png'),
     sprite('potion-stall.png'),
@@ -282,6 +305,7 @@ export async function loadGameAssets(): Promise<GameAssets> {
     sprite('platform-stone.png'),
     sprite('heart-bubble.png'),
     sprite('level-up.png'),
+    sprite('name-tag.png'),
     loadImage('assets/img/fm-background.jpg'),
     loadImage('assets/img/dungeon-background.jpg'),
     loadImage('assets/img/floor-fm.png'),
@@ -304,6 +328,12 @@ export async function loadGameAssets(): Promise<GameAssets> {
     slimes: { green, blue, orange, pink },
     boss,
     bossHurt,
+    bosses: {
+      mushmom: { base: boss, hurt: bossHurt },
+      slime: { base: bossSlime, hurt: bossSlimeHurt },
+      tree: { base: bossTree, hurt: bossTreeHurt },
+      pig: { base: bossPig, hurt: bossPigHurt },
+    },
     tombstone,
     stall,
     potionStall,
@@ -312,6 +342,7 @@ export async function loadGameAssets(): Promise<GameAssets> {
     platformStone: stone,
     heartBubble,
     levelUp,
+    nameTag,
     fmBg,
     dungeonBg,
     floorFm,
@@ -1583,7 +1614,7 @@ export function drawJoyCharacter(
     drawJoyVectorFallback(ctx, p, time, isMoving, isAttacking);
   }
 
-  drawJoyNameTag(ctx, p);
+  drawJoyNameTag(ctx, p, time);
 }
 
 // ---------------------------------------------------------------------------
@@ -2159,26 +2190,99 @@ export function drawFloatingNumber(ctx: CanvasRenderingContext2D, ft: DamageNumb
   ctx.restore();
 }
 
-function drawJoyNameTag(ctx: CanvasRenderingContext2D, p: PlayerVisual) {
+function drawPixelSparkle(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  color: string,
+  alpha: number
+) {
+  if (alpha <= 0.04 || size <= 0.5) return;
+  const s = Math.max(1, Math.round(size));
+  const px = Math.round(x);
+  const py = Math.round(y);
   ctx.save();
-  const tagW = 88;
-  const tagH = 19;
-  const tagY = 8;
-  // Classic RPG name tag: dark navy pill, white pixel-style text
-  const tagGrad = ctx.createLinearGradient(0, tagY, 0, tagY + tagH);
-  tagGrad.addColorStop(0, 'rgba(22, 28, 66, 0.92)');
-  tagGrad.addColorStop(1, 'rgba(10, 14, 40, 0.95)');
-  ctx.fillStyle = tagGrad;
-  roundRect(ctx, p.x - tagW / 2, p.y + tagY, tagW, tagH, 4);
-  ctx.fill();
-  ctx.strokeStyle = '#8fa8ff';
-  ctx.lineWidth = 1.2;
-  ctx.stroke();
-
+  ctx.globalAlpha = alpha;
+  // Colored outer 4-point cross arms
+  ctx.fillStyle = color;
+  ctx.fillRect(px - s, py - 0.5, s * 2 + 1, 1.5);
+  ctx.fillRect(px - 0.5, py - s, 1.5, s * 2 + 1);
+  // Crisp white gleaming core
   ctx.fillStyle = '#ffffff';
+  ctx.fillRect(px - 1, py - 1, 2.5, 2.5);
+  ctx.restore();
+}
+
+function drawJoyNameTag(ctx: CanvasRenderingContext2D, p: PlayerVisual, time: number) {
+  ctx.save();
+  const tagAsset = assets?.nameTag;
+
+  if (tagAsset) {
+    // Glossy blue-slime jeweled rectangular Label Ring sprite with pixel sparkles
+    const drawW = 122;
+    const drawH = (drawW * tagAsset.sh) / tagAsset.sw;
+    const dx = Math.round(p.x - drawW / 2);
+    const dy = Math.round(p.y + 1);
+
+    ctx.imageSmoothingEnabled = false;
+    drawSprite(ctx, tagAsset, dx, dy, drawW, drawH);
+
+    // Center "JoyChen" crisply inside the glossy sapphire-azure window
+    const textX = dx + drawW * 0.498;
+    const textY = dy + drawH * 0.437;
+
+    ctx.font = '700 13px "Pixelify Sans", "Azeret Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    // Crisp dark-navy pixel outline + pure luminous white text for maximum legibility
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#061844';
+    ctx.strokeText('JoyChen', textX, textY + 1);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText('JoyChen', textX, textY + 0.5);
+
+    // Subtle animated twinkling 4-point sparkles shimmering around the corners & rims
+    const twinkles: Array<[number, number, number, string, number]> = [
+      [0.14, 0.08, 3.6, '#ffe066', 0.0],
+      [0.86, 0.10, 3.8, '#5ee8ff', 1.4],
+      [0.04, 0.44, 3.2, '#5ee8ff', 2.6],
+      [0.96, 0.50, 3.2, '#ffe066', 3.9],
+      [0.24, 0.84, 3.4, '#ffe066', 5.1],
+      [0.80, 0.82, 3.4, '#5ee8ff', 0.8],
+    ];
+    for (const [nx, ny, maxS, col, phase] of twinkles) {
+      const wave = 0.5 + 0.5 * Math.sin(time * 4.4 + phase);
+      const pulse = Math.pow(wave, 2.2);
+      if (pulse > 0.12) {
+        drawPixelSparkle(ctx, dx + drawW * nx, dy + drawH * ny, 1.4 + pulse * maxS, col, 0.35 + pulse * 0.65);
+      }
+    }
+
+    ctx.restore();
+    return;
+  }
+
+  // Crisp rectangular blue-slime vector fallback if sprite hasn't loaded
+  const tagW = 92;
+  const tagH = 21;
+  const tagY = 8;
+  const tagGrad = ctx.createLinearGradient(0, p.y + tagY, 0, p.y + tagY + tagH);
+  tagGrad.addColorStop(0, '#c8f6ff');
+  tagGrad.addColorStop(1, '#7ce6ff');
+  ctx.fillStyle = tagGrad;
+  ctx.fillRect(p.x - tagW / 2, p.y + tagY, tagW, tagH);
+  ctx.strokeStyle = '#0b1d4d';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(p.x - tagW / 2, p.y + tagY, tagW, tagH);
+
+  ctx.fillStyle = '#092363';
   ctx.font = '700 11px "Pixelify Sans", "Azeret Mono", monospace';
   ctx.textAlign = 'center';
-  ctx.fillText('JoyChen', p.x, p.y + tagY + 13.5);
+  ctx.fillText('JoyChen', p.x, p.y + tagY + 14.5);
   ctx.restore();
 }
 
@@ -2413,6 +2517,75 @@ function drawJoyVectorFallback(
 // Boss
 // ---------------------------------------------------------------------------
 
+interface BossVisualTheme {
+  drawH: number;
+  auraRgb: string;
+  slamOuterRgb: string;
+  slamInnerRgb: string;
+  orbCoreRgba: string;
+  orbEdgeRgba: string;
+  chargeFilter: string;
+  breathSpeed: number;
+  squashMult: number;
+  starPrimary: string;
+  starSecondary: string;
+}
+
+const BOSS_THEMES: Record<BossKind, BossVisualTheme> = {
+  mushmom: {
+    drawH: BOSS_H,
+    auraRgb: '255, 72, 118',
+    slamOuterRgb: '255, 118, 152',
+    slamInnerRgb: '255, 224, 120',
+    orbCoreRgba: 'rgba(216, 108, 255, 0.92)',
+    orbEdgeRgba: 'rgba(168, 85, 247, 0)',
+    chargeFilter: 'brightness(1.3) saturate(1.8) hue-rotate(-14deg)',
+    breathSpeed: 4.6,
+    squashMult: 1.0,
+    starPrimary: '#ffe766',
+    starSecondary: '#ff8ec8',
+  },
+  slime: {
+    drawH: 186,
+    auraRgb: '64, 232, 118',
+    slamOuterRgb: '88, 244, 134',
+    slamInnerRgb: '226, 255, 148',
+    orbCoreRgba: 'rgba(128, 255, 142, 0.94)',
+    orbEdgeRgba: 'rgba(34, 197, 94, 0)',
+    chargeFilter: 'brightness(1.32) saturate(1.65) hue-rotate(8deg)',
+    breathSpeed: 5.5,
+    squashMult: 1.32,
+    starPrimary: '#ffe766',
+    starSecondary: '#7cff96',
+  },
+  tree: {
+    drawH: 202,
+    auraRgb: '124, 214, 92',
+    slamOuterRgb: '255, 186, 78',
+    slamInnerRgb: '134, 239, 122',
+    orbCoreRgba: 'rgba(255, 198, 72, 0.94)',
+    orbEdgeRgba: 'rgba(74, 222, 128, 0)',
+    chargeFilter: 'brightness(1.26) saturate(1.6) hue-rotate(-8deg)',
+    breathSpeed: 3.5,
+    squashMult: 0.86,
+    starPrimary: '#ffd866',
+    starSecondary: '#90f27e',
+  },
+  pig: {
+    drawH: 188,
+    auraRgb: '255, 108, 48',
+    slamOuterRgb: '255, 124, 52',
+    slamInnerRgb: '255, 224, 102',
+    orbCoreRgba: 'rgba(255, 124, 48, 0.95)',
+    orbEdgeRgba: 'rgba(220, 38, 38, 0)',
+    chargeFilter: 'brightness(1.35) saturate(1.9) hue-rotate(-10deg)',
+    breathSpeed: 5.0,
+    squashMult: 1.08,
+    starPrimary: '#ffe766',
+    starSecondary: '#ff7b47',
+  },
+};
+
 export function drawBossMonster(
   ctx: CanvasRenderingContext2D,
   boss: BossEntity,
@@ -2424,10 +2597,12 @@ export function drawBossMonster(
   const deathDur = 1.05;
   if (isDead && deathTime >= deathDur) return;
 
-  const baseSprite = assets?.boss;
-  const hurtSprite = assets?.bossHurt ?? baseSprite;
+  const theme = BOSS_THEMES[boss.kind] ?? BOSS_THEMES.mushmom;
+  const pair = assets?.bosses?.[boss.kind];
+  const baseSprite = pair?.base ?? assets?.boss;
+  const hurtSprite = pair?.hurt ?? assets?.bossHurt ?? baseSprite;
 
-  // Classic Mushmom ground-slam shockwave ring (drawn flat on the dungeon floor)
+  // Ground-slam shockwave ring (drawn flat on the dungeon floor)
   const slamTimer = boss.slamRingTimer ?? 0;
   if (slamTimer > 0) {
     const p = 1 - Math.min(1, slamTimer / 0.42);
@@ -2435,13 +2610,13 @@ export function drawBossMonster(
     const ry = 10 + p * 22;
     const ringAlpha = (1 - p) * 0.82;
     ctx.save();
-    ctx.strokeStyle = `rgba(255, 118, 152, ${ringAlpha})`;
+    ctx.strokeStyle = `rgba(${theme.slamOuterRgb}, ${ringAlpha})`;
     ctx.lineWidth = Math.max(1.5, 6 * (1 - p));
     ctx.beginPath();
     ctx.ellipse(boss.x, groundY + 2, rx, ry, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.strokeStyle = `rgba(255, 224, 120, ${ringAlpha * 0.75})`;
+    ctx.strokeStyle = `rgba(${theme.slamInnerRgb}, ${ringAlpha * 0.75})`;
     ctx.lineWidth = Math.max(1, 3 * (1 - p));
     ctx.beginPath();
     ctx.ellipse(boss.x, groundY + 2, rx * 0.72, ry * 0.72, 0, 0, Math.PI * 2);
@@ -2470,7 +2645,7 @@ export function drawBossMonster(
   if (baseSprite) {
     const isHurt = !isDead && (boss.hurtTimer ?? 0) > 0;
     const activeSprite = isDead || isHurt ? hurtSprite! : baseSprite;
-    const drawH = BOSS_H;
+    const drawH = theme.drawH;
     const drawW = (drawH * activeSprite.sw) / activeSprite.sh;
 
     const windup = !isDead ? boss.windup ?? null : null;
@@ -2478,6 +2653,7 @@ export function drawBossMonster(
       windup && (boss.windupMax ?? 0) > 0
         ? Math.min(1, Math.max(0, 1 - (boss.windupTimer ?? 0) / (boss.windupMax ?? 1)))
         : 0;
+    const sqM = theme.squashMult;
 
     // Base expressive animation transform (scale, rotation, offset)
     let scaleX = 1;
@@ -2493,8 +2669,8 @@ export function drawBossMonster(
       const easeOut = 1 - Math.pow(1 - tumble, 3);
       rot = -boss.facing * (0.48 * easeOut);
       if (boss.grounded && deathTime > 0.24) {
-        scaleX = 1.14;
-        scaleY = 0.82;
+        scaleX = 1 + 0.14 * sqM;
+        scaleY = 1 - 0.18 * sqM;
         offsetY = 8;
       } else {
         scaleX = 0.96;
@@ -2515,21 +2691,21 @@ export function drawBossMonster(
     } else if (windup === 'hop') {
       // Coiling crouch telegraph before jumping!
       const coil = Math.sin(windupProg * (Math.PI / 2));
-      scaleX = 1 + 0.22 * coil;
-      scaleY = 1 - 0.22 * coil;
+      scaleX = 1 + 0.22 * sqM * coil;
+      scaleY = 1 - 0.22 * sqM * coil;
       offsetX = Math.sin(time * 48) * 2.5 * coil;
     } else if (windup === 'charge') {
       // Aggressive lean-back wind-up before bull-charge
       const rev = Math.sin(windupProg * (Math.PI / 2));
       rot = -boss.facing * 0.15 * rev;
-      scaleX = 1 + 0.1 * rev;
-      scaleY = 1 - 0.08 * rev;
+      scaleX = 1 + 0.1 * sqM * rev;
+      scaleY = 1 - 0.08 * sqM * rev;
       offsetX = -boss.facing * 8 * rev + Math.sin(time * 52) * 2 * rev;
     } else if (windup === 'shoot') {
-      // Gathering arcane energy before spitting dark orb
+      // Gathering arcane energy before spitting orb
       const gather = Math.sin(windupProg * (Math.PI / 2));
-      scaleX = 1 + 0.09 * gather;
-      scaleY = 1 - 0.07 * gather;
+      scaleX = 1 + 0.09 * sqM * gather;
+      scaleY = 1 - 0.07 * sqM * gather;
       rot = -boss.facing * 0.06 * gather;
     } else if (boss.state === 'hop' && !boss.grounded) {
       // Velocity-driven airborne stretch & arc tilt
@@ -2537,50 +2713,50 @@ export function drawBossMonster(
       if (vNorm < 0) {
         // Rising leap stretch
         const up = -vNorm;
-        scaleX = 1 - 0.12 * up;
-        scaleY = 1 + 0.15 * up;
+        scaleX = 1 - 0.12 * sqM * up;
+        scaleY = 1 + 0.15 * sqM * up;
       } else {
         // Diving slam stretch
-        scaleX = 1 - 0.08 * vNorm;
-        scaleY = 1 + 0.11 * vNorm;
+        scaleX = 1 - 0.08 * sqM * vNorm;
+        scaleY = 1 + 0.11 * sqM * vNorm;
       }
       rot = boss.facing * (0.09 + vNorm * 0.08);
     } else if (boss.state === 'charge') {
       // Forward bull-charge surge
       const stride = Math.sin(time * 24);
       rot = boss.facing * (0.14 + stride * 0.03);
-      scaleX = 1.08 + stride * 0.03;
-      scaleY = 0.93 - stride * 0.03;
+      scaleX = 1.08 + stride * 0.03 * sqM;
+      scaleY = 0.93 - stride * 0.03 * sqM;
       offsetY = -Math.abs(stride) * 6;
     } else if (boss.state === 'shoot') {
       // Brief firing recoil follow-through
       const recoil = Math.min(1, Math.max(0, (boss.stateTimer - 0.4) / 0.3));
-      scaleX = 1 + 0.12 * recoil;
-      scaleY = 1 - 0.09 * recoil;
+      scaleX = 1 + 0.12 * sqM * recoil;
+      scaleY = 1 - 0.09 * sqM * recoil;
       rot = boss.facing * 0.08 * recoil;
     } else {
       // Lively idle breathing bounce & subtle rhythmic sway
-      const breath = Math.sin(time * 4.6);
-      const sway = Math.sin(time * 2.3);
-      scaleX = 1 + breath * 0.04;
-      scaleY = 1 - breath * 0.045;
+      const breath = Math.sin(time * theme.breathSpeed);
+      const sway = Math.sin(time * (theme.breathSpeed * 0.5));
+      scaleX = 1 + breath * 0.04 * sqM;
+      scaleY = 1 - breath * 0.045 * sqM;
       rot = sway * 0.03;
     }
 
-    // Heavy Mushmom landing squash-and-settle override when slamming back down
+    // Heavy landing squash-and-settle override when slamming back down
     const landSq = boss.landSquash ?? 0;
     if (!isDead && landSq > 0) {
       const q = Math.sin(Math.min(1, landSq / 0.28) * (Math.PI / 2));
-      scaleX *= 1 + 0.24 * q;
-      scaleY *= 1 - 0.21 * q;
+      scaleX *= 1 + 0.24 * sqM * q;
+      scaleY *= 1 - 0.21 * sqM * q;
     }
 
-    // Charge speed-afterimages trailing behind Mushmom
+    // Charge speed-afterimages trailing behind boss
     if (!isDead && boss.state === 'charge') {
       for (let i = 2; i >= 1; i--) {
         ctx.save();
         ctx.globalAlpha = 0.22 / i;
-        ctx.filter = 'brightness(1.3) saturate(1.8) hue-rotate(-14deg)';
+        ctx.filter = theme.chargeFilter;
         ctx.translate(offsetX - boss.facing * i * 24, offsetY);
         ctx.rotate(rot);
         ctx.scale((boss.facing < 0 ? -1 : 1) * scaleX, scaleY);
@@ -2590,12 +2766,12 @@ export function drawBossMonster(
       }
     }
 
-    // Telegraph / Charge pulsing crimson aura behind boss
+    // Telegraph / Charge pulsing themed aura behind boss
     if (!isDead && (boss.state === 'charge' || windup === 'charge')) {
       const auraPulse = 0.28 + Math.sin(time * 22) * 0.08;
       const auraGrad = ctx.createRadialGradient(0, -drawH * 0.52, 14, 0, -drawH * 0.52, drawW * 0.68);
-      auraGrad.addColorStop(0, `rgba(255, 72, 118, ${auraPulse})`);
-      auraGrad.addColorStop(1, 'rgba(255, 64, 110, 0)');
+      auraGrad.addColorStop(0, `rgba(${theme.auraRgb}, ${auraPulse})`);
+      auraGrad.addColorStop(1, `rgba(${theme.auraRgb}, 0)`);
       ctx.fillStyle = auraGrad;
       ctx.beginPath();
       ctx.arc(0, -drawH * 0.52, drawW * 0.68, 0, Math.PI * 2);
@@ -2619,7 +2795,7 @@ export function drawBossMonster(
 
     // Telegraph cues in front/above boss so attacks are super readable!
     if (windup === 'charge') {
-      // Crisp crimson-gold "!" danger telegraph above brow
+      // Crisp danger "!" telegraph above brow
       const pop = 0.7 + Math.sin(windupProg * Math.PI) * 0.45;
       ctx.save();
       ctx.translate(0, -drawH - 18);
@@ -2634,29 +2810,29 @@ export function drawBossMonster(
       ctx.fillText('!', 0, 0);
       ctx.restore();
     } else if (windup === 'shoot') {
-      // Swirling purple-magenta gathering orb in front of mouth
+      // Swirling themed gathering orb in front of mouth
       const ox = boss.facing * 44;
       const oy = -58;
       const orbR = 6 + windupProg * 14;
       ctx.save();
       const grad = ctx.createRadialGradient(ox, oy, 2, ox, oy, orbR * 1.9);
       grad.addColorStop(0, '#ffffff');
-      grad.addColorStop(0.45, 'rgba(216, 108, 255, 0.92)');
-      grad.addColorStop(1, 'rgba(168, 85, 247, 0)');
+      grad.addColorStop(0.45, theme.orbCoreRgba);
+      grad.addColorStop(1, theme.orbEdgeRgba);
       ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.arc(ox, oy, orbR * 1.9, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     } else if (isDead && bodyAlpha > 0.1) {
-      // Orbiting comical golden KO dizzy stars above Mushmom as she collapses!
+      // Orbiting comical golden KO dizzy stars above boss as it collapses!
       ctx.save();
       ctx.globalAlpha = bodyAlpha;
       for (let i = 0; i < 3; i++) {
         const ang = time * 6.5 + (i * Math.PI * 2) / 3;
         const sx = Math.cos(ang) * 38;
         const sy = -drawH * 0.78 + Math.sin(ang) * 11;
-        ctx.fillStyle = i % 2 === 0 ? '#ffe766' : '#ff8ec8';
+        ctx.fillStyle = i % 2 === 0 ? theme.starPrimary : theme.starSecondary;
         ctx.strokeStyle = '#331428';
         ctx.lineWidth = 2;
         ctx.beginPath();
